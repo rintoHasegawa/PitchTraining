@@ -28,9 +28,26 @@ __pycache__/
 # tests/test_hooks.py が一時的に作る作業ディレクトリ（テストが強制終了された場合の取り残し対策）
 .claude/hooks/tests/_restrict_sandbox_*/
 
-# -- プロジェクト立ち上げ時に有効化する（.claude/rules/git-conventions.md 参照） --
-# .env
-# .env.*
-# node_modules/
-# build/
-# dist/
+# 環境変数・クレデンシャル
+.env
+.env.*
+
+# 依存パッケージ・ビルド成果物
+node_modules/
+dist/
+dev-dist/
+coverage/
+*.tsbuildinfo
+
+# ログ
+*.log
+
+# エディタ・OS
+.vscode/*
+!.vscode/extensions.json
+.idea/
+.DS_Store
+*.local
+
+# 動作確認（/verify）の実行結果（スクリーンショット・ログ・ビルド成果物）
+.verify/*/run-*/
