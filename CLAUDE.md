@@ -1,15 +1,22 @@
 # PitchTraining
 
 通勤中に iPhone で音感を鍛えるための個人用トレーニングアプリ．web アプリ（PWA）として作り，ホーム画面に追加して使う．
+技術: TypeScript・Vite・React・vite-plugin-pwa・Dexie（IndexedDB）・Web Audio API（ピアノ音源を同梱）．GitHub Pages で公開する（詳細は ENV_01）．
 
 ## 開発進捗
 
-最新: プロジェクト立ち上げ中（フェーズ 6 開発計画の成果物を作成，レビュー待ち．次はフェーズ 7 実装開始）
+最新: 立ち上げ完了（次は PLAN_02 のステップ 1「音楽の基礎」）
 ※ 本欄は**最新ステップ 1 行のみ上書き更新**．詳細な進捗履歴（動機・設計判断・失敗パターン）は [docs/PROGRESS.md](docs/PROGRESS.md) に追記する．運用ルールは `.claude/rules/progress-log.md` を参照（該当ファイル編集時に自動ロードされる）．
 
 ## 必須ルール（コード実装時）
 
-<!-- プロジェクト固有の必須ルールの要点があればここに追記する．コーディング規約等の本体は規約整備フェーズで .claude/rules/ に path-scoped rule として作成する（GUIDE_01 参照） -->
+### プロジェクト固有 (Project-specific)
+
+- 実装は `docs/03_PLAN/PLAN_02_開発ステップ.md` の順に 1 ステップずつ進める．仕様が変わるときは先に `docs/04_SPEC/` を直してから実装する
+- 層（出題 `quiz/`・音 `audio/`・保存 `storage/`・画面 `ui/`）の依存の向きを守る．出題層では乱数と現在時刻を引数で受け取る（詳細は `.claude/rules/project-structure.md`・`coding-style.md`）
+- 外部への通信（解析・外部フォント・CDN 等）を加えない．回答記録を消す処理・移行を書かない（必要なら先にユーザーに確認する）
+- コミット前に `npm run check` を通す．画面・音・オフラインに関わる変更では `npm run verify` も実行する
+- 人間に回す確認は，実機でしか分からない項目（音の聞こえ方・消音スイッチ・ホーム画面への追加・操作感）に絞る
 
 ### Git 運用
 
@@ -66,7 +73,8 @@
 - プロジェクト立ち上げフロー: docs/01_GUIDE/GUIDE_01_プロジェクト立ち上げフロー.md
 - エージェント運用ルール: docs/01_GUIDE/GUIDE_02_エージェント運用ルール.md
 - ※ Git 規約・ドキュメント書式・命名規則等の規約は `.claude/rules/` に定義されている（git-conventions は常時，他は該当ファイル編集時に自動ロード）
-- ※ コーディング規約，テスト方針等はプロジェクト立ち上げ時に path-scoped rules（`.claude/rules/`）として作成する（GUIDE_01 参照）
+- ※ コーディング規約（`coding-style`）・ディレクトリ構成（`project-structure`）・テスト方針（`testing`）・エラー処理（`error-handling`）も `.claude/rules/` にあり，`src/` 等の編集時に自動ロードされる
+- ※ 動作確認（`/verify`）の仕様は `.claude/verify-profile.md`
 
 ### 02_ENV（環境）
 
