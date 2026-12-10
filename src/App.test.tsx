@@ -8,7 +8,9 @@ import { loadAnswers } from './storage/answers.ts'
 import { resetDatabaseForTest } from './storage/database.ts'
 import {
   failSampleLoading,
+  finishAudioStart,
   finishSampleLoading,
+  holdAudioStart,
   lastPlayedNotes,
   playedNotes,
   resetAudioMock,
@@ -166,6 +168,20 @@ describe('画面遷移', () => {
     expect(await screen.findByRole('heading', { name: 'アプリの設定' })).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: '戻る' }))
     expect(await screen.findByRole('heading', { name: 'PitchTraining' })).toBeInTheDocument()
+  })
+
+  test('カードをタップして音声の開始を待つ間に「成績」を開いたら，開始が終わっても成績画面に留まる', async () => {
+    holdAudioStart()
+    const user = userEvent.setup()
+    render(<App />)
+    await user.click(await screen.findByRole('button', { name: '単音' }))
+    await user.click(screen.getByRole('button', { name: '成績' }))
+    await screen.findByRole('heading', { name: '成績' })
+
+    finishAudioStart()
+    // 練習画面に切り替わらないことを確かめるため，切り替わるのに十分な時間だけ待つ
+    await expect(screen.findByRole('heading', { name: '単音' }, { timeout: 500 })).rejects.toThrow()
+    expect(screen.getByRole('heading', { name: '成績' })).toBeInTheDocument()
   })
 })
 

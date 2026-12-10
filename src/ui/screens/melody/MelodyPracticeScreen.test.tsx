@@ -1,6 +1,6 @@
-import { render, screen, within } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { beforeEach, describe, expect, test, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 
 import type { MelodySettings } from '../../../quiz/melody/settings.ts'
 import { createSeededRandom } from '../../../quiz/music/random.ts'
@@ -105,9 +105,25 @@ function slotTexts(): string[] {
     .map((item) => item.textContent ?? '')
 }
 
+/**
+ * 自動送りの時間を進めるために偽の時計を使う．
+ * React Testing Library は操作の後に setTimeout(0) を待ち，偽の時計は `jest` があるときだけ自分で進める．
+ * Vitest には `jest` が無いため，同じ名前で時計を進める関数を渡す（渡さないと操作の後で止まる）
+ */
+function setupWithFakeTimers() {
+  vi.useFakeTimers()
+  vi.stubGlobal('jest', { advanceTimersByTime: (ms: number) => vi.advanceTimersByTime(ms) })
+  return userEvent.setup({ advanceTimers: (ms) => vi.advanceTimersByTime(ms) })
+}
+
 beforeEach(() => {
   resetAudioMock()
   vi.spyOn(console, 'error').mockImplementation(() => {})
+})
+
+afterEach(() => {
+  vi.useRealTimers()
+  vi.unstubAllGlobals()
 })
 
 describe('MelodyPracticeScreen', () => {
@@ -334,6 +350,28 @@ describe('MelodyPracticeScreen', () => {
       expect(slotTexts()).toEqual([nextNames[0], '？', '？'])
       expect(screen.getByRole('status')).toBeEmptyDOMElement()
       expect(screen.getByText('正解 1 / 1')).toBeInTheDocument()
+    })
+  })
+
+  describe('正解時の自動送り', () => {
+    test('自動送りと「次へ」が重なっても，最後に鳴る音は画面の問題の音になる', async () => {
+      const user = setupWithFakeTimers()
+      renderMelody({ autoAdvance: true })
+      const questionNotes = lastPlayedNotes() ?? []
+      const delayMs =
+        Math.max(...questionNotes.map((note) => note.startSec + note.durationSec)) * 1000 + 1000
+      await answerCorrectly(user)
+      // 自動送りの時間が来た直後，画面が切り替わる前に「次へ」が押された状況を作る
+      // （act で包まないことで，再描画の前の画面に残っている「次へ」を押せる）
+      vi.advanceTimersByTime(delayMs)
+      await user.click(screen.getByRole('button', { name: '次へ' }))
+      // 保留中の再描画は本物の時計で動くので，本物の時計に戻して次の問題の表示を待つ
+      vi.useRealTimers()
+      await waitFor(() => expect(screen.getByRole('status')).toBeEmptyDOMElement())
+
+      const heardNotes = lastPlayedNotes()
+      await userEvent.setup().click(screen.getByRole('button', { name: 'もう一度聴く' }))
+      expect(lastPlayedNotes()).toEqual(heardNotes)
     })
   })
 

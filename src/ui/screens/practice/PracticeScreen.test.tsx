@@ -1,4 +1,4 @@
-import { act, render, screen } from '@testing-library/react'
+import { act, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 
@@ -357,6 +357,26 @@ describe('PracticeScreen', () => {
       })
       expect(playedNotes()).toHaveLength(countAfterNext)
       expect(screen.getByRole('status')).toBeEmptyDOMElement()
+    })
+
+    test('自動送りと「次へ」が重なっても，最後に鳴る音は画面の問題の音になる', async () => {
+      const user = setupWithFakeTimers()
+      renderPractice({ isAutoAdvance: true })
+      const questionNotes = lastPlayedNotes() ?? []
+      const delayMs =
+        Math.max(...questionNotes.map((note) => note.startSec + note.durationSec)) * 1000 + 1000
+      await answerCorrectly(user)
+      // 自動送りの時間が来た直後，画面が切り替わる前に「次へ」が押された状況を作る
+      // （act で包まないことで，再描画の前の画面に残っている「次へ」を押せる）
+      vi.advanceTimersByTime(delayMs)
+      await user.click(screen.getByRole('button', { name: '次へ' }))
+      // 保留中の再描画は本物の時計で動くので，本物の時計に戻して次の問題の表示を待つ
+      vi.useRealTimers()
+      await waitFor(() => expect(screen.getByRole('status')).toBeEmptyDOMElement())
+
+      const heardNotes = lastPlayedNotes()
+      await userEvent.setup().click(screen.getByRole('button', { name: 'もう一度聴く' }))
+      expect(lastPlayedNotes()).toEqual(heardNotes)
     })
   })
 

@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
 import { startAudio } from '../../../audio/player.ts'
 import { TRAINING_NAMES, TRAININGS } from '../../../quiz/record.ts'
@@ -38,12 +38,24 @@ export function HomeScreen({
   const overview = useHomeOverview()
   // 音声を開始できなかったときに，開始しようとした練習を覚えておく（有効にした後にそのまま始めるため）
   const [blockedTraining, setBlockedTraining] = useState<Training | null>(null)
+  // 音声の開始は iOS で最大 2 秒ほど待つことがある．待つ間に別の画面へ移っていたら練習を始めない
+  const isMountedRef = useRef(false)
+  useEffect(() => {
+    isMountedRef.current = true
+    return () => {
+      isMountedRef.current = false
+    }
+  }, [])
+
+  function startIfMounted(training: Training) {
+    if (isMountedRef.current) onStartPractice(training)
+  }
 
   function handleSelect(training: Training) {
     setBlockedTraining(null)
     // SPEC_01「ホーム画面」: カードのタップが音声の有効化を兼ねる．iOS ではタップの処理の中で呼ぶ必要がある
     startAudio().then(
-      () => onStartPractice(training),
+      () => startIfMounted(training),
       (error: unknown) => {
         console.error('音声を開始できませんでした', error)
         setBlockedTraining(training)
@@ -77,7 +89,7 @@ export function HomeScreen({
         </div>
       )}
       {blockedTraining !== null && (
-        <AudioStartNotice onStarted={() => onStartPractice(blockedTraining)} />
+        <AudioStartNotice onStarted={() => startIfMounted(blockedTraining)} />
       )}
 
       <ul className={styles.cards}>

@@ -1,4 +1,4 @@
-import { useReducer } from 'react'
+import { useReducer, useRef } from 'react'
 
 import {
   buildMelodyNotes,
@@ -6,6 +6,7 @@ import {
   generateMelodyQuestion,
   melodyQuestionPool,
 } from '../../../quiz/melody/generate.ts'
+import type { MelodyQuestion } from '../../../quiz/melody/generate.ts'
 import { judgeMelodyAnswer } from '../../../quiz/melody/judge.ts'
 import type { MelodySettings } from '../../../quiz/melody/settings.ts'
 import type { NoteNotation } from '../../../quiz/music/note.ts'
@@ -84,7 +85,13 @@ export function MelodyPracticeScreen({
   const pool = melodyQuestionPool(question)
   const keyName = formatMelodyKeyName(question.detail.scale, question.detail.tonicPc, notation)
 
+  // 自動送りと「次へ」が重なると，再描画の前の advance がもう一度呼ばれる．
+  // 同じ問題から 2 回進めない（reducer は 2 回目を無視するので，音だけが別の問題になるのを防ぐ）
+  const advancedFromRef = useRef<MelodyQuestion | null>(null)
+
   function advance() {
+    if (advancedFromRef.current === question) return
+    advancedFromRef.current = question
     const next = generateMelodyQuestion(settings, random, question)
     dispatch({ type: 'next', question: next })
     play(next.notes)

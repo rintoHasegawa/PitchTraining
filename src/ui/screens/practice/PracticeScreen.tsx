@@ -1,4 +1,4 @@
-import { useReducer } from 'react'
+import { useReducer, useRef } from 'react'
 
 import { AnswerResult } from '../../components/AnswerResult.tsx'
 import { PracticeHeader } from '../../components/PracticeHeader.tsx'
@@ -44,7 +44,13 @@ export function PracticeScreen<Q extends PracticeQuestion<K>, K extends string>(
   const { question, answer } = state
   const answerNote = definition.answerNote?.(question) ?? null
 
+  // 自動送りと「次へ」が重なると，再描画の前の advance がもう一度呼ばれる．
+  // 同じ問題から 2 回進めない（reducer は 2 回目を無視するので，音だけが別の問題になるのを防ぐ）
+  const advancedFromRef = useRef<Q | null>(null)
+
   function advance() {
+    if (advancedFromRef.current === question) return
+    advancedFromRef.current = question
     const next = definition.generate(question)
     dispatch({ type: 'next', question: next })
     play(next.notes)
