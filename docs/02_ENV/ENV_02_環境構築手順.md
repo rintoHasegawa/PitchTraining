@@ -11,7 +11,7 @@
 | エディタ | VS Code ＋ Dev Containers 拡張（`ms-vscode-remote.remote-containers`） |
 | コンテナ実行環境 | Docker Desktop（WSL2 バックエンド） |
 
-## Docker の準備 (Docker)
+## Docker の準備 (Docker Setup)
 
 1. Windows に Docker Desktop をインストールする
 2. Docker Desktop の Settings → Resources → WSL integration で，使用する WSL2 ディストリビューションを有効にする
@@ -33,7 +33,7 @@ git clone https://github.com/rintoHasegawa/PitchTraining.git
 cd PitchTraining
 ```
 
-## Dev Container の起動 (Dev Container)
+## Dev Container の起動 (Start Dev Container)
 
 1. WSL2 のターミナルでリポジトリを VS Code で開く
 
@@ -45,6 +45,7 @@ cd PitchTraining
 3. 初回はイメージの取得と `npm ci`（依存パッケージのインストール），Playwright のブラウザと OS ライブラリの導入が自動で走る
 
 ※ 立ち上げ時にこの手順で起動し，コンテナ内で `npm run check` と `npm run verify -- .verify/smoke/scenario.mjs`（WebKit・Chromium の 6 件）が通ることを確認した（Node.js 24.22.3，npm 11.19.1，Playwright 1.65.2）．詰まった点は無かった．
+
 ※ 初回起動時に `.devcontainer/devcontainer-lock.json`（features の版の固定）が自動生成される．コミットに含める．
 
 コンテナには以下が入る（定義は `.devcontainer/devcontainer.json`）．
@@ -95,4 +96,4 @@ npm run verify -- .verify/smoke/scenario.mjs   # 両方のブラウザで全チ�
 ## 既知の事項 (Known Issues)
 
 - `npm ci` の後に「4 moderate severity vulnerabilities」と表示される．`vite-plugin-pwa` が依存する `workbox-build` 経由の `glob`・`minimatch` によるもので，ビルド時にだけ使われ，配信されるアプリには含まれない．`npm audit fix --force` は `vite-plugin-pwa` を古いメジャーバージョンに戻すため実行しない（修正版が出たら Dependabot の PR で取り込む）
-- iPhone での確認は，GitHub Pages にデプロイされたものを Safari で開いて行う（Service Worker は HTTPS が必須のため）
+- iPhone での確認は，GitHub Pages にデプロイされたものを Safari で開いて行う（Service Worker は HTTPS が必須のため．開発用サーバーに iPhone から直接つながない理由は [ENV_01_技術スタック](ENV_01_技術スタック.md) の「公開・CI」）

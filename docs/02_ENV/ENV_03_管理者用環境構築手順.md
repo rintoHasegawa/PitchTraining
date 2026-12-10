@@ -1,6 +1,6 @@
 # 管理者用環境構築手順 (Admin Setup)
 
-プロジェクト作成時に 1 度だけ行う初期設定．日常の環境構築は [ENV_02_環境構築手順](ENV_02_環境構築手順.md) を参照する．
+プロジェクト作成時に 1 回だけ行う初期設定．日常の環境構築は [ENV_02_環境構築手順](ENV_02_環境構築手順.md) を参照する．
 
 ## 前提 (Prerequisites)
 
@@ -60,7 +60,7 @@ gh api -X POST repos/{owner}/{repo}/pages -f build_type=workflow
 
 ## iPhone への追加 (Add to Home Screen)
 
-デプロイ完了後に 1 度だけ行う．
+デプロイ完了後に 1 回だけ行う．
 
 1. iPhone の Safari で `https://rintohasegawa.github.io/PitchTraining/` を開く
 2. 共有ボタン →「ホーム画面に追加」を選ぶ
