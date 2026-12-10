@@ -3,8 +3,8 @@ import type { ReactNode } from 'react'
 import type { NoteNotation } from '../../../quiz/music/note.ts'
 import { TRAINING_NAMES } from '../../../quiz/record.ts'
 import type { Training } from '../../../quiz/record.ts'
-import { ErrorNotice } from '../../components/ErrorNotice.tsx'
 import { ScreenHeader } from '../../components/ScreenHeader.tsx'
+import { SettingsSaveErrorNotice } from '../../components/SettingsSaveErrorNotice.tsx'
 import { useStoredTrainingSetting } from '../../hooks/useStoredSetting.ts'
 import type { TrainingSettings } from '../../hooks/useStoredSetting.ts'
 import { ChordSettingsForm } from './ChordSettingsForm.tsx'
@@ -31,12 +31,7 @@ function SettingsEditor<K extends Training>({ training, renderForm }: SettingsEd
   }
   return (
     <>
-      {setting.hasSaveError && (
-        <ErrorNotice
-          message="設定を保存できませんでした"
-          hint="変更はアプリを閉じるまでの練習には反映されます．残すには，アプリを再読み込みしてもう一度変更してください"
-        />
-      )}
+      {setting.hasSaveError && <SettingsSaveErrorNotice />}
       {renderForm(setting.value, setting.change)}
       <button type="button" className={styles.resetButton} onClick={setting.reset}>
         初期設定に戻す
