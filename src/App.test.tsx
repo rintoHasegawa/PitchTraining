@@ -42,10 +42,13 @@ function wrongNameFor(correctName: string): string {
   return correctName === 'ド' ? 'レ' : 'ド'
 }
 
-/** ホームから単音の練習を始め，練習画面が出るまで待つ */
+/** ホームから単音の練習を始め，練習画面が出て 1 問目の音が鳴るまで待つ */
 async function startNotePractice(user: ReturnType<typeof userEvent.setup>) {
   await user.click(await screen.findByRole('button', { name: '単音' }))
   await screen.findByRole('heading', { name: '単音' })
+  // 1 問目の音は描画の後の useEffect で鳴る．見出しが出た時点ではまだ鳴っていないことがあり，
+  // テストを並列に実行して遅くなったときに失敗していたため，鳴るまで待つ
+  await waitFor(() => expect(playedNotes().length).toBeGreaterThan(0))
 }
 
 beforeEach(async () => {

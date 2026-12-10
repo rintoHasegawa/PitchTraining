@@ -8,7 +8,14 @@ function makeQuestion(midis: number[]): MelodyQuestion {
     training: 'melody',
     questionKey: `len${midis.length}` as MelodyQuestion['questionKey'],
     notes: buildMelodyNotes(midis, 'normal'),
-    detail: { midis, tempo: 'normal', isFirstNoteShown: true },
+    detail: {
+      midis,
+      tempo: 'normal',
+      isFirstNoteShown: true,
+      scale: 'major',
+      tonicPc: 0,
+      range: 'oneOctave',
+    },
   }
 }
 

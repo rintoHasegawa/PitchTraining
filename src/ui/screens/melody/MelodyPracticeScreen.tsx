@@ -3,10 +3,10 @@ import { useEffect, useEffectEvent, useReducer } from 'react'
 import { AudioStartError } from '../../../audio/errors.ts'
 import { playNotes, stopAllNotes } from '../../../audio/player.ts'
 import {
-  MELODY_MIDIS,
   buildMelodyNotes,
   formatMelodyAnswerKey,
   generateMelodyQuestion,
+  melodyQuestionPool,
 } from '../../../quiz/melody/generate.ts'
 import { judgeMelodyAnswer } from '../../../quiz/melody/judge.ts'
 import type { MelodySettings } from '../../../quiz/melody/settings.ts'
@@ -17,7 +17,7 @@ import type { ScheduledNote } from '../../../quiz/music/scheduledNote.ts'
 import { TRAINING_NAMES } from '../../../quiz/record.ts'
 import { ErrorNotice } from '../../components/ErrorNotice.tsx'
 import type { AnsweredResult } from '../practice/practiceDefinition.ts'
-import { formatMelodyMidi } from './melodyLabels.ts'
+import { formatMelodyKeyName, formatMelodyMidi, formatMelodyMidiParts } from './melodyLabels.ts'
 import {
   createMelodyPracticeState,
   fixedInputCount,
@@ -29,6 +29,9 @@ import styles from './MelodyPracticeScreen.module.css'
 
 // SPEC_01「1 問の流れ」: 正解だった場合は 1 秒後に自動で次へ進む
 const AUTO_ADVANCE_DELAY_MS = 1000
+
+// 音名ボタンがこの数より多い（半音階・2 オクターブ）ときは，列を増やして小さめに並べる
+const MANY_NOTES_THRESHOLD = 8
 
 /** 正解時の自動送りまでの時間．回答後にもう一度鳴らす問題の音が鳴り終わってから 1 秒待つ */
 function autoAdvanceDelayMs(notes: readonly ScheduledNote[]): number {
@@ -46,6 +49,25 @@ function play(notes: readonly ScheduledNote[]): void {
     // Web Audio API が使えない端末．練習の操作は続けられるようにする
     console.error('音を再生できませんでした', error)
   }
+}
+
+/** 音名ボタンの文字．狭いボタンでは「高い」「低い」の後ろで改行する */
+function NoteButtonLabel({
+  midi,
+  notation,
+}: {
+  readonly midi: number
+  readonly notation: NoteNotation
+}) {
+  const { prefix, name } = formatMelodyMidiParts(midi, notation)
+  return (
+    <>
+      {prefix}
+      {prefix !== '' && <wbr />}
+      {/* 「ファ#」の「#」だけが次の行に回らないよう，音名は 1 まとまりで折り返さない */}
+      <span className={styles.noteName}>{name}</span>
+    </>
+  )
 }
 
 type MelodyPracticeScreenProps = {
@@ -76,6 +98,9 @@ export function MelodyPracticeScreen({
   )
   const { question, input, judgement } = state
   const correctMidis = question.detail.midis
+  // SPEC_01「メロディの入力」: 出題に使う音のボタンを並べる（調がランダムなら問題ごとに変わる）
+  const pool = melodyQuestionPool(question)
+  const keyName = formatMelodyKeyName(question.detail.scale, question.detail.tonicPc, notation)
 
   function advance() {
     const next = generateMelodyQuestion(settings, random, question)
@@ -101,7 +126,7 @@ export function MelodyPracticeScreen({
       questionKey: question.questionKey,
       answerKey: formatMelodyAnswerKey(answerMidis),
       correct: result.isCorrect,
-      // SPEC_03「回答記録」: 正解の並び・速さ・最初の音の表示を補足に残す
+      // SPEC_03「回答記録」: 正解の並び・速さ・最初の音の表示・音階・主音・音域を補足に残す
       detail: { ...question.detail },
     })
     // SPEC_01「1 問の流れ」: 回答した直後に問題の音をもう一度鳴らす
@@ -172,6 +197,7 @@ export function MelodyPracticeScreen({
         <button type="button" className={styles.replayButton} onClick={() => play(question.notes)}>
           もう一度聴く
         </button>
+        {keyName !== null && <p className={styles.keyName}>{keyName}</p>}
         <ol className={styles.slots} aria-label="入力した音">
           {correctMidis.map((_, index) => (
             <li key={index} className={slotClass(index)}>
@@ -194,15 +220,21 @@ export function MelodyPracticeScreen({
       </section>
 
       <section className={styles.answers}>
-        <div className={styles.notes}>
-          {MELODY_MIDIS.map((midi) => (
+        <div
+          className={
+            pool.length > MANY_NOTES_THRESHOLD
+              ? `${styles.notes} ${styles.notesMany}`
+              : styles.notes
+          }
+        >
+          {pool.map((midi) => (
             <button
               key={midi}
               type="button"
               className={styles.note}
               onClick={() => handleNoteClick(midi)}
             >
-              {formatMelodyMidi(midi, notation)}
+              <NoteButtonLabel midi={midi} notation={notation} />
             </button>
           ))}
         </div>

@@ -130,6 +130,12 @@
   font-weight: 700;
 }
 
+.keyName {
+  margin: 0;
+  font-size: 1rem;
+  color: var(--color-muted);
+}
+
 .correctName {
   margin-top: 4px;
   font-size: 1.125rem;
@@ -146,6 +152,25 @@
   display: grid;
   grid-template-columns: repeat(4, 1fr);
   gap: 8px;
+}
+
+/*
+ * 半音階・2 オクターブでは音名ボタンが 13〜25 個になる．5 列にして，320px 幅でも
+ * はみ出さないよう文字を小さくする（タップ領域は 44px 以上を保つ）
+ */
+.notesMany {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.notesMany .note {
+  /* SPEC_01「選択肢の並べ方」: ボタンの高さは 48pt 以上 */
+  min-height: 48px;
+  padding: 2px;
+  font-size: 0.8125rem;
+  line-height: 1.2;
+  /* 「高い」「低い」の後ろ（<wbr>）だけで改行し，音名の途中では折り返さない */
+  word-break: keep-all;
 }
 
 /* SPEC_01「選択肢の並べ方」: ボタンの高さは 48pt 以上 */
@@ -189,4 +214,8 @@
   color: var(--color-on-primary);
   font-size: 1.125rem;
   font-weight: 700;
+}
+
+.noteName {
+  white-space: nowrap;
 }

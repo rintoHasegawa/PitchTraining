@@ -614,6 +614,310 @@ export default async function scenario({
     },
   )
 
+  // ---------- メロディの設定（音階・調・音域） ----------
+  // SPEC_02「メロディの聴き取り」から求めた，出題に使う音（低い順）
+  const SCALE_DEG = {
+    major: [0, 2, 4, 5, 7, 9, 11],
+    minor: [0, 2, 3, 5, 7, 8, 10],
+    chromatic: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11],
+  }
+  function specPool(scale, tonicPc, octaves) {
+    const top = 72 + tonicPc
+    const bottom = top - 12 * octaves
+    const out = []
+    for (let b = bottom; b < top; b += 12) for (const d of SCALE_DEG[scale]) out.push(b + d)
+    out.push(top)
+    return out
+  }
+  // SPEC_01: 3 オクターブ目に「低い」，5 オクターブ目に「高い」
+  function melodyLabel2(midi) {
+    const octave = Math.floor(midi / 12) - 1
+    const prefix = octave < 4 ? '低い' : octave > 4 ? '高い' : ''
+    return `${prefix}${SOLFEGE[midi % 12]}`
+  }
+  const noteButtons = () =>
+    page.locator('section').last().locator('div').first().getByRole('button')
+  const keyLabel = () => page.getByText(/^調: /)
+  // 主和音（同時に 3 音）とメロディに分ける
+  function splitChord(log) {
+    const sorted = byWhen(log)
+    const first = sorted[0].when
+    const chord = sorted.filter((e) => Math.abs(e.when - first) < 1e-6)
+    const melody = sorted.filter((e) => Math.abs(e.when - first) >= 1e-6)
+    return { chord, melody }
+  }
+  async function openMelodySettings() {
+    await btn('メロディの設定').click()
+    await expect(page.getByRole('heading', { name: 'メロディの設定' })).toBeVisible()
+  }
+  const pressed = (name) => expect(btn(name)).toHaveAttribute('aria-pressed', 'true')
+  // 短音階・ランダムの問題を 1 問確認する（主和音・調の表示・ボタン）．戻り値は主音とメロディ
+  async function inspectMinorQuestion(log, label) {
+    const { chord, melody } = splitChord(log)
+    const chordMs = chord.map(midiOf).sort((x, y) => x - y)
+    const ms = melody.map(midiOf)
+    note(label, {
+      chord: chordMs,
+      melody: ms,
+      chordWhen: chord[0]?.when,
+      melodyWhens: melody.map((e) => e.when),
+    })
+    expect(chordMs.length, '主和音が 3 音同時に鳴る').toBe(3)
+    const t = chordMs[0]
+    expect(t).toBeGreaterThanOrEqual(60)
+    expect(t).toBeLessThanOrEqual(71)
+    expect(chordMs).toEqual([t, t + 3, t + 7])
+    expect(ms.length).toBe(5)
+    // メロディは主和音の 1.5 秒後から 0.4 秒間隔
+    expect(melody[0].when - chord[0].when).toBeCloseTo(1.5, 2)
+    for (let i = 1; i < melody.length; i++)
+      expect(melody[i].when - melody[i - 1].when).toBeCloseTo(0.4, 2)
+    const pool = specPool('minor', t % 12, 1)
+    for (const m of ms) expect(pool).toContain(m)
+    for (let i = 1; i < ms.length; i++)
+      expect(Math.abs(pool.indexOf(ms[i]) - pool.indexOf(ms[i - 1]))).toBeLessThanOrEqual(2)
+    const texts = await noteButtons().allInnerTexts()
+    note(`${label}-buttons`, { texts })
+    expect(texts.map((s) => s.replace(/\s/g, ''))).toEqual(pool.map(melodyLabel2))
+    await expect(keyLabel()).toHaveText(`調: ${SOLFEGE[t % 12]}短調`)
+    return { t, ms, sorted: byWhen(log) }
+  }
+
+  await check(
+    'メロディの設定: 「音階」「調」「音域」があり，初期値は 長音階・C のみ・1 オクターブ',
+    async () => {
+      await openMelodySettings()
+      for (const legend of ['音階', '調', '音域'])
+        await expect(page.locator('legend', { hasText: new RegExp(`^${legend}$`) })).toBeVisible()
+      for (const n of [
+        '長音階',
+        '短音階',
+        '半音階',
+        'C のみ',
+        'ランダム',
+        '1 オクターブ',
+        '2 オクターブ',
+      ])
+        await expect(btn(n)).toBeVisible()
+      await pressed('長音階')
+      await pressed('C のみ')
+      await pressed('1 オクターブ')
+      await expect(btn('短音階')).toHaveAttribute('aria-pressed', 'false')
+      await screenshot('melody-settings-new-fields')
+      await btn('戻る').click()
+      await goHome()
+    },
+  )
+
+  await check(
+    'メロディ（既定の音階・調・音域）: 主和音なし・入力ボタン 8 個（ド〜高いド）・「調: ド長調」',
+    async () => {
+      // この時点の設定: 5 音・最初の音を表示しない・はやい（音階・調・音域は初期値）
+      await startTraining('メロディ')
+      const log = byWhen(await waitLog(5))
+      const ms = log.map(midiOf)
+      note('melody-default-scale', { midis: ms, whens: log.map((e) => e.when) })
+      expect(new Set(log.map((e) => e.when)).size).toBe(5)
+      for (let i = 1; i < log.length; i++) expect(log[i].when - log[i - 1].when).toBeCloseTo(0.4, 2)
+      for (const m of ms) expect(MELODY_MIDIS).toContain(m)
+      const texts = await noteButtons().allInnerTexts()
+      expect(texts).toEqual(MELODY_MIDIS.map((m) => melodyLabel(m)))
+      await expect(keyLabel()).toHaveText('調: ド長調')
+      await screenshot('melody-default-key')
+      await btn('終了').click()
+      await goHome()
+    },
+  )
+
+  let minorQ = null
+  await check(
+    'メロディ（短音階・ランダム）: 主和音（主音+0/3/7）の後にメロディが鳴り，音はボタン（その調の短音階）に含まれ，調の表示が主音と一致し，正解の順に押すと正解',
+    async () => {
+      await openMelodySettings()
+      await btn('短音階').click()
+      await btn('ランダム').click()
+      await pressed('短音階')
+      await pressed('ランダム')
+      await btn('戻る').click()
+      await goHome()
+      await startTraining('メロディ')
+      const q1 = await inspectMinorQuestion(await waitLog(8), 'melody-minor-q1')
+      await screenshot('melody-minor-q1')
+      for (const m of q1.ms.slice(0, -1)) await btn(melodyLabel2(m)).click()
+      await clearAudioLog()
+      const t0 = Date.now()
+      await btn(melodyLabel2(q1.ms.at(-1))).click()
+      await expect(page.getByText('○ 正解')).toBeVisible()
+      await expect(page.getByText(`正解: ${q1.ms.map(melodyLabel2).join('・')}`)).toBeVisible()
+      await screenshot('melody-minor-correct')
+      // 回答直後に主和音から鳴り直す
+      const replay = await waitLog(8)
+      expect(replay.map(midiOf)).toEqual(q1.sorted.map(midiOf))
+      // 自動送り（主和音 1.5 秒 + 5 音 × 0.4 秒 = 3.5 秒 ＋ 1 秒）後の次の問題も同じ規則
+      const next = await waitAutoAdvance(t0, 3.5, 8, 'melody-minor')
+      const q2 = await inspectMinorQuestion(next, 'melody-minor-q2')
+      note('melody-minor-tonics', { q1: q1.t, q2: q2.t })
+      minorQ = q2
+    },
+  )
+
+  await check('メロディ（短音階）: 「もう一度聴く」で主和音から同じ音が鳴り直す', async () => {
+    expect(minorQ).not.toBeNull()
+    await clearAudioLog()
+    await btn('もう一度聴く').click()
+    const log = byWhen(await waitLog(8))
+    const base = minorQ.sorted
+    expect(log.map(midiOf).slice(0, 3).sort()).toEqual(base.map(midiOf).slice(0, 3).sort())
+    expect(log.map(midiOf).slice(3)).toEqual(base.map(midiOf).slice(3))
+    // 主和音が先頭（同時 3 音）で，メロディは 1.5 秒後から
+    expect(log[0].when).toBeCloseTo(log[2].when, 5)
+    expect(log[3].when - log[0].when).toBeCloseTo(1.5, 2)
+    await btn('終了').click()
+    await expect(page.getByRole('heading', { name: 'メロディの結果' })).toBeVisible()
+    await btn('ホームへ').click()
+    await goHome()
+  })
+
+  await check(
+    'メロディ（半音階・2 オクターブ）: 入力ボタン 25 個（低いド〜高いド）・調の表示なし・主和音なし・4 半音以内',
+    async () => {
+      await openMelodySettings()
+      await btn('半音階').click()
+      await btn('2 オクターブ').click()
+      await pressed('半音階')
+      await pressed('2 オクターブ')
+      await screenshot('melody-settings-chromatic')
+      await btn('戻る').click()
+      await goHome()
+      await startTraining('メロディ')
+      const log = byWhen(await waitLog(5))
+      const ms = log.map(midiOf)
+      note('melody-chromatic', { midis: ms, whens: log.map((e) => e.when) })
+      expect(new Set(log.map((e) => e.when)).size).toBe(5)
+      for (let i = 1; i < log.length; i++) expect(log[i].when - log[i - 1].when).toBeCloseTo(0.4, 2)
+      for (const m of ms) {
+        expect(m).toBeGreaterThanOrEqual(48)
+        expect(m).toBeLessThanOrEqual(72)
+      }
+      for (let i = 1; i < ms.length; i++) expect(Math.abs(ms[i] - ms[i - 1])).toBeLessThanOrEqual(4)
+      await expect(noteButtons()).toHaveCount(25)
+      const texts = (await noteButtons().allInnerTexts()).map((s) => s.replace(/\s/g, ''))
+      note('melody-chromatic-buttons', { texts })
+      expect(texts).toEqual(specPool('chromatic', 0, 2).map(melodyLabel2))
+      await expect(keyLabel()).toHaveCount(0)
+      await screenshot('melody-chromatic-default-width')
+      for (const m of ms) await btn(melodyLabel2(m)).click()
+      await expect(page.getByText('○ 正解')).toBeVisible()
+      await screenshot('melody-chromatic-correct')
+    },
+  )
+
+  await check(
+    'メロディ（半音階・2 オクターブ）: 幅 320px で横にはみ出さず，25 個のボタンの高さが 48px 以上で文字が収まる',
+    async () => {
+      const original = page.viewportSize()
+      try {
+        await page.setViewportSize({ width: 320, height: 568 })
+        await page.waitForTimeout(300)
+        const sw = await page.evaluate(() => document.documentElement.scrollWidth)
+        const boxes = await noteButtons().evaluateAll((els) =>
+          els.map((el) => {
+            const r = el.getBoundingClientRect()
+            return {
+              text: el.innerText,
+              x: r.x,
+              right: r.right,
+              h: r.height,
+              w: r.width,
+              overflowX: el.scrollWidth > el.clientWidth,
+              overflowY: el.scrollHeight > el.clientHeight,
+            }
+          }),
+        )
+        note('melody-chromatic-320', { scrollWidth: sw, boxes })
+        await screenshot('melody-chromatic-320')
+        await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight))
+        await screenshot('melody-chromatic-320-bottom')
+        expect(sw).toBeLessThanOrEqual(320)
+        expect(boxes.length).toBe(25)
+        for (const b of boxes) {
+          expect(b.h, `${b.text} の高さ`).toBeGreaterThanOrEqual(48)
+          expect(b.x).toBeGreaterThanOrEqual(0)
+          expect(b.right).toBeLessThanOrEqual(320)
+          expect(b.overflowX, `${b.text} の文字が横にはみ出す`).toBe(false)
+          expect(b.overflowY, `${b.text} の文字が縦にはみ出す`).toBe(false)
+        }
+      } finally {
+        if (original) await page.setViewportSize(original)
+      }
+      await btn('終了').click()
+      await expect(page.getByRole('heading', { name: 'メロディの結果' })).toBeVisible()
+      await btn('ホームへ').click()
+      await goHome()
+    },
+  )
+
+  await check(
+    'メロディ（長音階・ランダム）: ハ長調以外なら主和音（主音+0/4/7）と「調: ○長調」，ハ長調なら主和音なし',
+    async () => {
+      await openMelodySettings()
+      await btn('長音階').click()
+      await btn('1 オクターブ').click()
+      await pressed('ランダム')
+      await btn('戻る').click()
+      await goHome()
+      await startTraining('メロディ')
+      await expect.poll(async () => (await audioLog()).length).toBeGreaterThanOrEqual(5)
+      await page.waitForTimeout(300)
+      const log = byWhen(await audioLog())
+      const { chord, melody } = splitChord(log)
+      note('melody-major-random', {
+        chord: chord.map(midiOf),
+        melody: melody.map(midiOf),
+        n: log.length,
+      })
+      const key = await keyLabel().innerText()
+      if (log.length === 5) {
+        // ハ長調（主和音なし）
+        expect(key).toBe('調: ド長調')
+        for (const m of log.map(midiOf)) expect(specPool('major', 0, 1)).toContain(m)
+      } else {
+        expect(log.length).toBe(8)
+        const cm = chord.map(midiOf).sort((x, y) => x - y)
+        const t = cm[0]
+        expect(cm).toEqual([t, t + 4, t + 7])
+        expect(t % 12).not.toBe(0)
+        expect(key).toBe(`調: ${SOLFEGE[t % 12]}長調`)
+        const pool = specPool('major', t % 12, 1)
+        for (const m of melody.map(midiOf)) expect(pool).toContain(m)
+        const texts = (await noteButtons().allInnerTexts()).map((s) => s.replace(/\s/g, ''))
+        expect(texts).toEqual(pool.map(melodyLabel2))
+      }
+      await screenshot('melody-major-random')
+      await btn('終了').click()
+      await goHome()
+    },
+  )
+
+  await check(
+    'メロディの設定: 「初期設定に戻す」で全項目が初期値に戻る（後続の確認のため）',
+    async () => {
+      await openMelodySettings()
+      await btn('初期設定に戻す').click()
+      for (const n of ['3 音', '3 度まで', 'ふつう', 'する', '長音階', 'C のみ', '1 オクターブ'])
+        await pressed(n)
+      await btn('戻る').click()
+      await goHome()
+      await expect(cardOf('メロディ')).toContainText('3 音・3 度まで')
+      await startTraining('メロディ')
+      await waitLog(3)
+      await expect(noteButtons()).toHaveCount(8)
+      await expect(keyLabel()).toHaveText('調: ド長調')
+      await btn('終了').click()
+      await goHome()
+    },
+  )
+
   // ---------- アプリの設定 ----------
   await check(
     'アプリの設定: 版数が表示される．CDE にすると単音の選択肢・メロディのボタンが C D E 表記になる',

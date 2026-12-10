@@ -407,6 +407,57 @@ describe('TrainingSettingsScreen', () => {
       expect(await pressedLabel('最初の音を表示')).toBe('しない')
     })
 
+    test('音階・調・音域の初期値は長音階・C のみ・1 オクターブ', async () => {
+      renderSettings('melody')
+      expect(await pressedLabel('音階')).toBe('長音階')
+      expect(await pressedLabel('調')).toBe('C のみ')
+      expect(await pressedLabel('音域')).toBe('1 オクターブ')
+    })
+
+    test('音階・調・音域の選択肢は SPEC_02 のとおり', async () => {
+      renderSettings('melody')
+      expect(await optionLabels('音階', 'button')).toEqual(['長音階', '短音階', '半音階'])
+      expect(await optionLabels('調', 'button')).toEqual(['C のみ', 'ランダム'])
+      expect(await optionLabels('音域', 'button')).toEqual(['1 オクターブ', '2 オクターブ'])
+    })
+
+    test('音階・調・音域の変更は即時に保存され，開き直しても残る', async () => {
+      const first = renderSettings('melody')
+      await first.user.click(within(await group('音階')).getByRole('button', { name: '短音階' }))
+      await first.user.click(within(await group('調')).getByRole('button', { name: 'ランダム' }))
+      await first.user.click(
+        within(await group('音域')).getByRole('button', { name: '2 オクターブ' }),
+      )
+
+      reopen(first.unmount, 'melody')
+      expect(await pressedLabel('音階')).toBe('短音階')
+      expect(await pressedLabel('調')).toBe('ランダム')
+      expect(await pressedLabel('音域')).toBe('2 オクターブ')
+    })
+
+    test('音階・調・音域が保存されていない古い設定を開くと，その 3 項目は初期値で表示する', async () => {
+      await saveSetting(trainingSettingKey('melody'), {
+        length: 5,
+        leapLimit: 'fifth',
+        tempo: 'slow',
+        isFirstNoteShown: false,
+      })
+      renderSettings('melody')
+      expect(await pressedLabel('音の数')).toBe('5 音')
+      expect(await pressedLabel('音階')).toBe('長音階')
+      expect(await pressedLabel('調')).toBe('C のみ')
+      expect(await pressedLabel('音域')).toBe('1 オクターブ')
+    })
+
+    test('「初期設定に戻す」で音階・調・音域も初期値に戻る', async () => {
+      const { user } = renderSettings('melody')
+      await user.click(within(await group('音階')).getByRole('button', { name: '半音階' }))
+      await user.click(within(await group('音域')).getByRole('button', { name: '2 オクターブ' }))
+      await user.click(screen.getByRole('button', { name: '初期設定に戻す' }))
+      expect(await pressedLabel('音階')).toBe('長音階')
+      expect(await pressedLabel('音域')).toBe('1 オクターブ')
+    })
+
     test('「初期設定に戻す」で初期値に戻る', async () => {
       const { user } = renderSettings('melody')
       await user.click(within(await group('音の数')).getByRole('button', { name: '5 音' }))

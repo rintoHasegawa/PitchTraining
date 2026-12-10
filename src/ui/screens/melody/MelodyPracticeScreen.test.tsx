@@ -32,6 +32,9 @@ const SETTINGS: MelodySettings = {
   leapLimit: 'third',
   tempo: 'normal',
   isFirstNoteShown: true,
+  scale: 'major',
+  keyMode: 'fixed',
+  range: 'oneOctave',
 }
 
 type RenderOptions = {
@@ -334,6 +337,120 @@ describe('MelodyPracticeScreen', () => {
       expect(slotTexts()).toEqual([nextNames[0], '？', '？'])
       expect(screen.getByRole('status')).toBeEmptyDOMElement()
       expect(screen.getByText('正解 1 / 1')).toBeInTheDocument()
+    })
+  })
+
+  describe('音階・調・音域', () => {
+    const NON_NOTE_BUTTONS = ['終了', 'もう一度聴く', '1 つ消す', '次へ']
+
+    /** 音名ボタンの文字（画面の並び順） */
+    function noteButtonNames(): string[] {
+      return screen
+        .getAllByRole('button')
+        .map((button) => button.textContent ?? '')
+        .filter((name) => !NON_NOTE_BUTTONS.includes(name))
+    }
+
+    test('長音階では調を表示する（C のみなら「調: ド長調」）', () => {
+      renderMelody()
+      expect(screen.getByText('調: ド長調')).toBeInTheDocument()
+    })
+
+    test('短音階では調を表示する（C のみなら「調: ド短調」）', () => {
+      renderMelody({ settings: { ...SETTINGS, scale: 'minor' } })
+      expect(screen.getByText('調: ド短調')).toBeInTheDocument()
+    })
+
+    test('半音階では調を表示しない', () => {
+      renderMelody({ settings: { ...SETTINGS, scale: 'chromatic', keyMode: 'random' } })
+      expect(screen.queryByText(/^調:/)).not.toBeInTheDocument()
+    })
+
+    test('半音階・1 オクターブでは，ド〜高いドの 13 音のボタンを低い順に並べる', () => {
+      renderMelody({ settings: { ...SETTINGS, scale: 'chromatic' } })
+      expect(noteButtonNames()).toEqual([
+        'ド',
+        'ド#',
+        'レ',
+        'レ#',
+        'ミ',
+        'ファ',
+        'ファ#',
+        'ソ',
+        'ソ#',
+        'ラ',
+        'ラ#',
+        'シ',
+        '高いド',
+      ])
+    })
+
+    test('長音階・2 オクターブでは，低いド〜高いドの 15 音のボタンを低い順に並べる', () => {
+      renderMelody({ settings: { ...SETTINGS, range: 'twoOctaves' } })
+      expect(noteButtonNames()).toEqual([
+        '低いド',
+        '低いレ',
+        '低いミ',
+        '低いファ',
+        '低いソ',
+        '低いラ',
+        '低いシ',
+        'ド',
+        'レ',
+        'ミ',
+        'ファ',
+        'ソ',
+        'ラ',
+        'シ',
+        '高いド',
+      ])
+    })
+
+    test('短音階（C のみ）・1 オクターブでは，ハ短調の 8 音のボタンを並べる', () => {
+      renderMelody({ settings: { ...SETTINGS, scale: 'minor' } })
+      expect(noteButtonNames()).toEqual(['ド', 'レ', 'レ#', 'ファ', 'ソ', 'ソ#', 'ラ#', '高いド'])
+    })
+
+    test('調がランダムなら，ボタンは表示した調の主音から始まり，1 オクターブ上の主音で終わる', () => {
+      renderMelody({ settings: { ...SETTINGS, keyMode: 'random' } })
+      const keyText = screen.getByText(/^調: .+長調$/).textContent ?? ''
+      const tonic = keyText.replace(/^調: /, '').replace(/長調$/, '')
+      const names = noteButtonNames()
+      expect(names).toHaveLength(8)
+      expect(names[0]).toBe(tonic)
+      expect(names.at(-1)).toBe(`高い${tonic}`)
+    })
+
+    test('主和音のある問題（ハ短調）では，画面を開くと主和音（ド・レ#・ソ）を鳴らしてからメロディを鳴らす', () => {
+      renderMelody({ settings: { ...SETTINGS, scale: 'minor' } })
+      const notes = lastPlayedNotes() ?? []
+      expect(notes).toHaveLength(6)
+      expect(notes.slice(0, 3).map((note) => note.midi)).toEqual([60, 63, 67])
+      expect(notes.slice(0, 3).every((note) => note.startSec === 0)).toBe(true)
+      expect(notes.slice(3).every((note) => note.startSec >= 1.5)).toBe(true)
+    })
+
+    test('主和音のある問題で「もう一度聴く」を押すと，主和音を含めて同じ音が鳴る', async () => {
+      const user = userEvent.setup()
+      renderMelody({ settings: { ...SETTINGS, scale: 'minor' } })
+      const question = lastPlayedNotes()
+      await user.click(screen.getByRole('button', { name: 'もう一度聴く' }))
+      expect(playedNotes()).toHaveLength(2)
+      expect(lastPlayedNotes()).toEqual(question)
+      expect(
+        lastPlayedNotes()
+          ?.slice(0, 3)
+          .map((note) => note.midi),
+      ).toEqual([60, 63, 67])
+    })
+    test('主和音のある問題では，回答した直後にも主和音を含めて問題の音を鳴らす', async () => {
+      const user = userEvent.setup()
+      renderMelody({ settings: { ...SETTINGS, scale: 'minor' } })
+      const question = lastPlayedNotes()
+      await user.click(screen.getByRole('button', { name: 'ド' }))
+      await user.click(screen.getByRole('button', { name: 'ド' }))
+      expect(screen.getByRole('status')).not.toBeEmptyDOMElement()
+      expect(lastPlayedNotes()).toEqual(question)
     })
   })
 
