@@ -1,5 +1,7 @@
 // メロディの聴き取りの設定（SPEC_02「メロディの聴き取り」の「設定項目」・SPEC_03「設定」）
 
+import { getField, isOneOf } from '../validation.ts'
+
 /** 音の数（SPEC_02: 3〜8） */
 export const MELODY_LENGTHS = [3, 4, 5, 6, 7, 8] as const
 export type MelodyLength = (typeof MELODY_LENGTHS)[number]
@@ -73,35 +75,6 @@ export const DEFAULT_MELODY_SETTINGS: MelodySettings = {
   range: 'oneOctave',
 }
 
-function isMelodyLength(value: unknown): value is MelodyLength {
-  return MELODY_LENGTHS.some((length) => length === value)
-}
-
-function isMelodyLeapLimit(value: unknown): value is MelodyLeapLimit {
-  return MELODY_LEAP_LIMITS.some((leapLimit) => leapLimit === value)
-}
-
-function isMelodyTempo(value: unknown): value is MelodyTempo {
-  return MELODY_TEMPOS.some((tempo) => tempo === value)
-}
-
-function isMelodyScale(value: unknown): value is MelodyScale {
-  return MELODY_SCALES.some((scale) => scale === value)
-}
-
-function isMelodyKeyMode(value: unknown): value is MelodyKeyMode {
-  return MELODY_KEY_MODES.some((keyMode) => keyMode === value)
-}
-
-function isMelodyRange(value: unknown): value is MelodyRange {
-  return MELODY_RANGES.some((range) => range === value)
-}
-
-function getField(value: unknown, key: string): unknown {
-  if (typeof value !== 'object' || value === null) return undefined
-  return Reflect.get(value, key)
-}
-
 /**
  * 保存されていた値を検証して設定にする．
  * 不正な項目（選択肢に無い値等）・保存されていない項目は，その項目だけ初期値に戻す（SPEC_03「設定」）
@@ -115,15 +88,17 @@ export function validateMelodySettings(value: unknown): MelodySettings {
   const keyMode = getField(value, 'keyMode')
   const range = getField(value, 'range')
   return {
-    length: isMelodyLength(length) ? length : DEFAULT_MELODY_SETTINGS.length,
-    leapLimit: isMelodyLeapLimit(leapLimit) ? leapLimit : DEFAULT_MELODY_SETTINGS.leapLimit,
-    tempo: isMelodyTempo(tempo) ? tempo : DEFAULT_MELODY_SETTINGS.tempo,
+    length: isOneOf(MELODY_LENGTHS, length) ? length : DEFAULT_MELODY_SETTINGS.length,
+    leapLimit: isOneOf(MELODY_LEAP_LIMITS, leapLimit)
+      ? leapLimit
+      : DEFAULT_MELODY_SETTINGS.leapLimit,
+    tempo: isOneOf(MELODY_TEMPOS, tempo) ? tempo : DEFAULT_MELODY_SETTINGS.tempo,
     isFirstNoteShown:
       typeof isFirstNoteShown === 'boolean'
         ? isFirstNoteShown
         : DEFAULT_MELODY_SETTINGS.isFirstNoteShown,
-    scale: isMelodyScale(scale) ? scale : DEFAULT_MELODY_SETTINGS.scale,
-    keyMode: isMelodyKeyMode(keyMode) ? keyMode : DEFAULT_MELODY_SETTINGS.keyMode,
-    range: isMelodyRange(range) ? range : DEFAULT_MELODY_SETTINGS.range,
+    scale: isOneOf(MELODY_SCALES, scale) ? scale : DEFAULT_MELODY_SETTINGS.scale,
+    keyMode: isOneOf(MELODY_KEY_MODES, keyMode) ? keyMode : DEFAULT_MELODY_SETTINGS.keyMode,
+    range: isOneOf(MELODY_RANGES, range) ? range : DEFAULT_MELODY_SETTINGS.range,
   }
 }

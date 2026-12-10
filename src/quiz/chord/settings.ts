@@ -1,9 +1,10 @@
 // 和音の種類の練習の設定（SPEC_02「和音の種類」の「設定項目」・SPEC_03「設定」）
 
-import { CHORD_KEYS, isChordKey } from '../music/chord.ts'
+import { CHORD_KEYS } from '../music/chord.ts'
 import type { ChordKey } from '../music/chord.ts'
 import { CHORD_ROOT_RANGE_KEYS } from '../music/range.ts'
 import type { ChordRootRangeKey } from '../music/range.ts'
+import { getField, isOneOf, pickValidChoices } from '../validation.ts'
 
 /** 鳴らし方: 同時／分散（低い音から順に） */
 export const CHORD_DIRECTIONS = ['harmonic', 'arpeggio'] as const
@@ -47,56 +48,15 @@ export const DEFAULT_CHORD_SETTINGS: ChordSettings = {
   showNoteNames: true,
 }
 
-function isChordDirection(value: unknown): value is ChordDirection {
-  return CHORD_DIRECTIONS.some((direction) => direction === value)
-}
-
-function isChordInversionMode(value: unknown): value is ChordInversionMode {
-  return CHORD_INVERSION_MODES.some((mode) => mode === value)
-}
-
-function isChordRootRangeKey(value: unknown): value is ChordRootRangeKey {
-  return CHORD_ROOT_RANGE_KEYS.some((key) => key === value)
-}
-
-/**
- * 選択肢の一覧に含まれる値だけを，一覧の順に重複なく取り出す．
- * 配列でない・残りが最小数に満たない場合は null（呼び出し元で初期値に戻す）
- */
-function pickValidChoices<T>(
-  value: unknown,
-  choices: readonly T[],
-  isChoice: (item: unknown) => item is T,
-  minCount: number,
-): T[] | null {
-  if (!Array.isArray(value)) return null
-  const selected: unknown[] = value
-  const valid = choices.filter((choice) =>
-    selected.some((item) => isChoice(item) && item === choice),
-  )
-  return valid.length >= minCount ? valid : null
-}
-
-function getField(value: unknown, key: string): unknown {
-  if (typeof value !== 'object' || value === null) return undefined
-  return Reflect.get(value, key)
-}
-
 /**
  * 保存されていた値を検証して設定にする．
  * 不正な項目（選択肢に無い値，有効な和音が 2 つ未満等）は，その項目だけ初期値に戻す（SPEC_03「設定」）
  */
 export function validateChordSettings(value: unknown): ChordSettings {
-  const chords = pickValidChoices(
-    getField(value, 'chords'),
-    CHORD_KEYS,
-    isChordKey,
-    MIN_CHORD_COUNT,
-  )
+  const chords = pickValidChoices(getField(value, 'chords'), CHORD_KEYS, MIN_CHORD_COUNT)
   const directions = pickValidChoices(
     getField(value, 'directions'),
     CHORD_DIRECTIONS,
-    isChordDirection,
     MIN_DIRECTION_COUNT,
   )
   const inversionMode = getField(value, 'inversionMode')
@@ -105,10 +65,10 @@ export function validateChordSettings(value: unknown): ChordSettings {
   return {
     chords: chords ?? DEFAULT_CHORD_SETTINGS.chords,
     directions: directions ?? DEFAULT_CHORD_SETTINGS.directions,
-    inversionMode: isChordInversionMode(inversionMode)
+    inversionMode: isOneOf(CHORD_INVERSION_MODES, inversionMode)
       ? inversionMode
       : DEFAULT_CHORD_SETTINGS.inversionMode,
-    range: isChordRootRangeKey(range) ? range : DEFAULT_CHORD_SETTINGS.range,
+    range: isOneOf(CHORD_ROOT_RANGE_KEYS, range) ? range : DEFAULT_CHORD_SETTINGS.range,
     showNoteNames:
       typeof showNoteNames === 'boolean' ? showNoteNames : DEFAULT_CHORD_SETTINGS.showNoteNames,
   }

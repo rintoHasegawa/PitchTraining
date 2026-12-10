@@ -4,6 +4,7 @@ import { PITCH_CLASSES } from '../music/note.ts'
 import type { PitchClass } from '../music/note.ts'
 import { isRangeKey } from '../music/range.ts'
 import type { RangeKey } from '../music/range.ts'
+import { getField, pickValidChoices } from '../validation.ts'
 
 export type NoteSettings = {
   /** 出題する音名（2 つ以上．低い順） */
@@ -22,33 +23,6 @@ export const DEFAULT_NOTE_SETTINGS: NoteSettings = {
   range: 'narrow',
 }
 
-function isPitchClass(value: unknown): value is PitchClass {
-  return PITCH_CLASSES.some((pitchClass) => pitchClass === value)
-}
-
-/**
- * 選択肢の一覧に含まれる値だけを，一覧の順に重複なく取り出す．
- * 配列でない・残りが最小数に満たない場合は null（呼び出し元で初期値に戻す）
- */
-function pickValidChoices<T>(
-  value: unknown,
-  choices: readonly T[],
-  isChoice: (item: unknown) => item is T,
-  minCount: number,
-): T[] | null {
-  if (!Array.isArray(value)) return null
-  const selected: unknown[] = value
-  const valid = choices.filter((choice) =>
-    selected.some((item) => isChoice(item) && item === choice),
-  )
-  return valid.length >= minCount ? valid : null
-}
-
-function getField(value: unknown, key: string): unknown {
-  if (typeof value !== 'object' || value === null) return undefined
-  return Reflect.get(value, key)
-}
-
 /**
  * 保存されていた値を検証して設定にする．
  * 不正な項目（選択肢に無い値，有効な音名が 2 つ未満等）は，その項目だけ初期値に戻す（SPEC_03「設定」）
@@ -57,7 +31,6 @@ export function validateNoteSettings(value: unknown): NoteSettings {
   const pitchClasses = pickValidChoices(
     getField(value, 'pitchClasses'),
     PITCH_CLASSES,
-    isPitchClass,
     MIN_PITCH_CLASS_COUNT,
   )
   const hasReference = getField(value, 'hasReference')
