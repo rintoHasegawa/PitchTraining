@@ -61,6 +61,10 @@ describe('buildNoteComparisonNotes', () => {
     expect(buildNoteComparisonNotes(makeQuestion(C2, false), 'B').map((n) => n.midi)).toEqual([47])
   })
 
+  test('基準音ありの問題でも，聴き比べでは基準音を鳴らさない', () => {
+    expect(buildNoteComparisonNotes(makeQuestion(64, true), 'G')).toHaveLength(1)
+  })
+
   test('鳴らす音の音名はタップした音名と一致する（12 音すべて）', () => {
     const question = makeQuestion(50, true)
     for (const pitchClass of PITCH_CLASSES) {

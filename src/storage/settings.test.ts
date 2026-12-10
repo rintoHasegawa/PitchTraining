@@ -1,24 +1,13 @@
-import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
+import { beforeEach, describe, expect, test, vi } from 'vitest'
 
-import { DEFAULT_APP_SETTINGS } from '../quiz/appSettings.ts'
+import { DEFAULT_APP_SETTINGS, validateAppSettings } from '../quiz/appSettings.ts'
 import { DEFAULT_INTERVAL_SETTINGS, validateIntervalSettings } from '../quiz/interval/settings.ts'
 import { database, resetDatabaseForTest } from './database.ts'
 import { StorageError } from './errors.ts'
-import {
-  deleteSetting,
-  loadAppSettings,
-  loadSetting,
-  saveAppSettings,
-  saveSetting,
-  trainingSettingKey,
-} from './settings.ts'
+import { deleteSetting, loadSetting, saveSetting, trainingSettingKey } from './settings.ts'
 
 beforeEach(async () => {
   await resetDatabaseForTest()
-})
-
-afterEach(() => {
-  vi.restoreAllMocks()
 })
 
 describe('trainingSettingKey', () => {
@@ -150,9 +139,12 @@ describe('deleteSetting', () => {
 
   test('指定したキーの設定だけを削除する', async () => {
     await saveSetting('training:interval', { range: 'wide' })
-    await saveAppSettings({ notation: 'letter', autoAdvance: false })
+    await saveSetting('app', { notation: 'letter', autoAdvance: false })
     await deleteSetting('training:interval')
-    expect(await loadAppSettings()).toEqual({ notation: 'letter', autoAdvance: false })
+    expect(await loadSetting('app', validateAppSettings)).toEqual({
+      notation: 'letter',
+      autoAdvance: false,
+    })
   })
 
   test('保存されていないキーを削除してもエラーにならない', async () => {
@@ -165,19 +157,25 @@ describe('deleteSetting', () => {
   })
 })
 
-describe('loadAppSettings / saveAppSettings', () => {
+describe('アプリの設定（app のキー）', () => {
   test('保存されていないときは初期値（ドレミ・自動で次へオン）を返す', async () => {
-    expect(await loadAppSettings()).toEqual({ notation: 'solfege', autoAdvance: true })
-    expect(await loadAppSettings()).toEqual(DEFAULT_APP_SETTINGS)
+    expect(await loadSetting('app', validateAppSettings)).toEqual({
+      notation: 'solfege',
+      autoAdvance: true,
+    })
+    expect(await loadSetting('app', validateAppSettings)).toEqual(DEFAULT_APP_SETTINGS)
   })
 
   test('保存した設定を読み出せる', async () => {
-    await saveAppSettings({ notation: 'letter', autoAdvance: false })
-    expect(await loadAppSettings()).toEqual({ notation: 'letter', autoAdvance: false })
+    await saveSetting('app', { notation: 'letter', autoAdvance: false })
+    expect(await loadSetting('app', validateAppSettings)).toEqual({
+      notation: 'letter',
+      autoAdvance: false,
+    })
   })
 
   test('アプリの設定は app のキーで保存される', async () => {
-    await saveAppSettings({ notation: 'letter', autoAdvance: true })
+    await saveSetting('app', { notation: 'letter', autoAdvance: true })
     expect(await database.settings.get('app')).toEqual({
       key: 'app',
       value: { notation: 'letter', autoAdvance: true },
@@ -186,16 +184,22 @@ describe('loadAppSettings / saveAppSettings', () => {
 
   test('音名の表記が選択肢に無い値のときは，その項目だけ初期値に戻る', async () => {
     await saveSetting('app', { notation: 'german', autoAdvance: false })
-    expect(await loadAppSettings()).toEqual({ notation: 'solfege', autoAdvance: false })
+    expect(await loadSetting('app', validateAppSettings)).toEqual({
+      notation: 'solfege',
+      autoAdvance: false,
+    })
   })
 
   test('自動で次への値が真偽値でないときは，その項目だけ初期値に戻る', async () => {
     await saveSetting('app', { notation: 'letter', autoAdvance: 'no' })
-    expect(await loadAppSettings()).toEqual({ notation: 'letter', autoAdvance: true })
+    expect(await loadSetting('app', validateAppSettings)).toEqual({
+      notation: 'letter',
+      autoAdvance: true,
+    })
   })
 
   test('保存した値が null のときは初期値を返す', async () => {
     await saveSetting('app', null)
-    expect(await loadAppSettings()).toEqual(DEFAULT_APP_SETTINGS)
+    expect(await loadSetting('app', validateAppSettings)).toEqual(DEFAULT_APP_SETTINGS)
   })
 })

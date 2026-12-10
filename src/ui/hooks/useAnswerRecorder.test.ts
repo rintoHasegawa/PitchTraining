@@ -17,7 +17,6 @@ beforeEach(async () => {
 
 afterEach(async () => {
   vi.useRealTimers()
-  vi.restoreAllMocks()
   await resetDatabaseForTest()
 })
 

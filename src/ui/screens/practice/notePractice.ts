@@ -1,6 +1,6 @@
 // 単音の音名当てを練習画面に渡す形にする（SPEC_02「単音の音名当て」）
 
-import { PITCH_CLASSES, formatPitchClass, isPitchClass } from '../../../quiz/music/note.ts'
+import { PITCH_CLASSES, formatPitchClass } from '../../../quiz/music/note.ts'
 import type { NoteNotation, PitchClass } from '../../../quiz/music/note.ts'
 import type { Random } from '../../../quiz/music/random.ts'
 import { buildNoteComparisonNotes, generateNoteQuestion } from '../../../quiz/note/generate.ts'
@@ -23,12 +23,4 @@ export function createNotePractice(
     // SPEC_02「単音の音名当て」: 問題と同じオクターブでタップした音名の音を鳴らす
     optionNotes: buildNoteComparisonNotes,
   }
-}
-
-/**
- * 回答記録のキー（音名）を画面に出す名前にする（結果画面の「間違えた問題」等）．
- * 音名でないキーはそのまま返す（記録は検証済みだが，表示で例外を出して画面を止めないため）
- */
-export function formatNoteKey(key: string, notation: NoteNotation): string {
-  return isPitchClass(key) ? formatPitchClass(key, notation) : key
 }

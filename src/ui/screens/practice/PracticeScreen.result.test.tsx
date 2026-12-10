@@ -1,6 +1,6 @@
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
+import { beforeEach, describe, expect, test, vi } from 'vitest'
 
 import { DEFAULT_CHORD_SETTINGS } from '../../../quiz/chord/settings.ts'
 import { createSeededRandom } from '../../../quiz/music/random.ts'
@@ -67,10 +67,6 @@ function centerSection(): Element {
 beforeEach(() => {
   resetAudioMock()
   vi.spyOn(console, 'error').mockImplementation(() => {})
-})
-
-afterEach(() => {
-  vi.restoreAllMocks()
 })
 
 // 現状の DOM の構造を固定する特性化テスト（見た目を変えないリファクタの安全網）

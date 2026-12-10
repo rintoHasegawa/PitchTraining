@@ -5,7 +5,6 @@ import {
   CHORD_KEYS,
   CHORD_NAMES,
   CHORD_SYMBOLS,
-  isChordKey,
 } from '../../../quiz/music/chord.ts'
 import type { ChordKey } from '../../../quiz/music/chord.ts'
 import { formatPitchClass, midiToPitchClass } from '../../../quiz/music/note.ts'
@@ -51,12 +50,4 @@ export function createChordPractice(
       ? (question) => formatChordNoteNames(question, notation)
       : undefined,
   }
-}
-
-/**
- * 回答記録のキー（和音の種類）を画面に出す名前にする（結果画面の「間違えた問題」等）．
- * 和音のキーでないものはそのまま返す（表示で例外を出して画面を止めないため）
- */
-export function formatChordKey(key: string): string {
-  return isChordKey(key) ? CHORD_NAMES[key] : key
 }

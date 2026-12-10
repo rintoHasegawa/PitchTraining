@@ -1,7 +1,6 @@
 import { describe, expect, test } from 'vitest'
 import {
   PITCH_CLASSES,
-  formatMidi,
   formatPitchClass,
   midiToNoteName,
   midiToOctave,
@@ -108,13 +107,5 @@ describe('formatPitchClass', () => {
     }
     const solfege = PITCH_CLASSES.map((pc) => formatPitchClass(pc, 'solfege'))
     expect(new Set(solfege).size).toBe(12)
-  })
-})
-
-describe('formatMidi', () => {
-  test('オクターブ番号付きで表示する', () => {
-    expect(formatMidi(60, 'solfege')).toBe('ド4')
-    expect(formatMidi(60, 'letter')).toBe('C4')
-    expect(formatMidi(54, 'letter')).toBe('F#3')
   })
 })

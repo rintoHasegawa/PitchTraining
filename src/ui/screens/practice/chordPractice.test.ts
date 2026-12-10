@@ -3,12 +3,7 @@ import { createSeededRandom } from '../../../quiz/music/random.ts'
 import type { ChordQuestion } from '../../../quiz/chord/generate.ts'
 import { DEFAULT_CHORD_SETTINGS } from '../../../quiz/chord/settings.ts'
 import type { ChordSettings } from '../../../quiz/chord/settings.ts'
-import {
-  createChordPractice,
-  formatChordKey,
-  formatChordNoteNames,
-  formatChordOption,
-} from './chordPractice.ts'
+import { createChordPractice, formatChordNoteNames, formatChordOption } from './chordPractice.ts'
 
 function settingsWith(overrides: Partial<ChordSettings>): ChordSettings {
   return { ...DEFAULT_CHORD_SETTINGS, ...overrides }
@@ -114,6 +109,7 @@ describe('createChordPractice の出題と判定', () => {
   })
 })
 
+// 音の決め方は quiz/chord/generate.test.ts で確かめる．ここでは練習定義から呼べることだけを確かめる
 describe('createChordPractice の聴き比べの音', () => {
   const practice = createChordPractice(DEFAULT_CHORD_SETTINGS, createSeededRandom(1), 'solfege')
 
@@ -128,38 +124,6 @@ describe('createChordPractice の聴き比べの音', () => {
     )
     expect(notes.map((note) => note.midi)).toEqual([60, 63, 67])
     expect(notes.every((note) => note.startSec === 0)).toBe(true)
-  })
-
-  test('分散の問題では，同じ根音で選んだ和音を低い音から順に鳴らす', () => {
-    const notes = practice.optionNotes(
-      question({ rootMidi: 48, inversion: 0, direction: 'arpeggio' }),
-      'm7',
-    )
-    expect(notes.map((note) => note.midi)).toEqual([48, 51, 55, 58])
-    expect(notes.map((note) => note.startSec)).toEqual(
-      [0, 0.4, 0.8, 1.2].map((sec) => expect.closeTo(sec)),
-    )
-  })
-
-  test('転回形の問題では，選んだ和音も同じ転回形で鳴らす（第 1 転回形のマイナーは 3 度が一番下）', () => {
-    const notes = practice.optionNotes(
-      question({ rootMidi: 60, inversion: 1, direction: 'harmonic' }),
-      'min',
-    )
-    expect(notes.map((note) => note.midi)).toEqual([63, 67, 72])
-  })
-})
-
-describe('formatChordKey', () => {
-  test('和音のキーを名前にする', () => {
-    expect(formatChordKey('m7')).toBe('マイナーセブンス')
-    expect(formatChordKey('maj')).toBe('メジャー')
-    expect(formatChordKey('7')).toBe('セブンス')
-  })
-
-  test('和音のキーでないものはそのまま返す', () => {
-    expect(formatChordKey('m9')).toBe('m9')
-    expect(formatChordKey('')).toBe('')
   })
 })
 

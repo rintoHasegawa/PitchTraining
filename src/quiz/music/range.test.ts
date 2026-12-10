@@ -3,7 +3,6 @@ import { noteNameToMidi } from './note.ts'
 import {
   CHORD_ROOT_RANGES,
   INTERVAL_RANGES,
-  MELODY_RANGE,
   NOTE_RANGES,
   PIANO_RANGE,
   isInRange,
@@ -38,16 +37,11 @@ describe('練習ごとの音域', () => {
     })
   })
 
-  test('メロディ: C4〜C5', () => {
-    expect(MELODY_RANGE).toEqual({ lowMidi: midi('C4'), highMidi: midi('C5') })
-  })
-
   test('すべての音域が C2〜C6 の中に収まる', () => {
     const ranges = [
       ...Object.values(INTERVAL_RANGES),
       ...Object.values(NOTE_RANGES),
       ...Object.values(CHORD_ROOT_RANGES),
-      MELODY_RANGE,
     ]
     for (const range of ranges) {
       expect(range.lowMidi).toBeGreaterThanOrEqual(PIANO_RANGE.lowMidi)

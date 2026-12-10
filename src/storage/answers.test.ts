@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
+import { beforeEach, describe, expect, test, vi } from 'vitest'
 
 import type { AnswerRecord } from '../quiz/record.ts'
 import { makeAnswerRecord } from '../test/answerRecord.ts'
@@ -8,10 +8,6 @@ import { StorageError } from './errors.ts'
 
 beforeEach(async () => {
   await resetDatabaseForTest()
-})
-
-afterEach(() => {
-  vi.restoreAllMocks()
 })
 
 function makeRecord(overrides: Partial<AnswerRecord> = {}): AnswerRecord {

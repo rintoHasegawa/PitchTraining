@@ -1,14 +1,14 @@
 // メロディの音・回答記録のキーを画面に出す文字列にする（SPEC_02「メロディの聴き取り」）
 
-import type { MelodyScale } from '../../../quiz/melody/settings.ts'
+import type { MelodyScale } from '../../quiz/melody/settings.ts'
 import {
   PITCH_CLASSES,
   formatPitchClass,
   midiToOctave,
   midiToPitchClass,
   noteNameToMidi,
-} from '../../../quiz/music/note.ts'
-import type { NoteNotation } from '../../../quiz/music/note.ts'
+} from '../../quiz/music/note.ts'
+import type { NoteNotation } from '../../quiz/music/note.ts'
 
 // SPEC_01「メロディの入力」: 3 オクターブ目に「低い」，5 オクターブ目に「高い」を付ける（4 オクターブ目は無印）
 const MIDDLE_OCTAVE = 4

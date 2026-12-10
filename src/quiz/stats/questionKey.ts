@@ -84,8 +84,3 @@ function compareByWeakness(a: QuestionKeyStats, b: QuestionKeyStats): number {
   if (a.questionKey === b.questionKey) return 0
   return a.questionKey < b.questionKey ? -1 : 1
 }
-
-/** 苦手な問題（回答数が MIN_ANSWERS_FOR_RATE 以上のキーだけを，正答率の低い順に） */
-export function listWeakQuestionKeys(records: readonly AnswerRecord[]): QuestionKeyStats[] {
-  return calculateQuestionKeyStats(records).filter((stats) => stats.rate !== null)
-}

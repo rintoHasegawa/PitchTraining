@@ -64,5 +64,7 @@ export default defineConfig({
     environment: 'jsdom',
     setupFiles: ['./src/test/setup.ts'],
     include: ['src/**/*.test.{ts,tsx}'],
+    // vi.spyOn で差し替えたものを各テストの前に元へ戻す（テストごとの後始末の書き忘れを防ぐ）
+    restoreMocks: true,
   },
 })

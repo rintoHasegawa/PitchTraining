@@ -3,7 +3,7 @@ import { createSeededRandom } from '../../../quiz/music/random.ts'
 import type { NoteQuestion } from '../../../quiz/note/generate.ts'
 import { DEFAULT_NOTE_SETTINGS } from '../../../quiz/note/settings.ts'
 import type { NoteSettings } from '../../../quiz/note/settings.ts'
-import { createNotePractice, formatNoteKey } from './notePractice.ts'
+import { createNotePractice } from './notePractice.ts'
 
 function settingsWith(overrides: Partial<NoteSettings>): NoteSettings {
   return { ...DEFAULT_NOTE_SETTINGS, ...overrides }
@@ -109,6 +109,7 @@ describe('createNotePractice の出題と判定', () => {
   })
 })
 
+// 音の決め方は quiz/note/generate.test.ts で確かめる．ここでは練習定義から呼べることだけを確かめる
 describe('createNotePractice の聴き比べの音', () => {
   const practice = createNotePractice(DEFAULT_NOTE_SETTINGS, createSeededRandom(1), 'solfege')
 
@@ -119,30 +120,5 @@ describe('createNotePractice の聴き比べの音', () => {
   test('問題と同じオクターブで選んだ音名の音を鳴らす（E4 の問題で G を選ぶと G4）', () => {
     const notes = practice.optionNotes(question(64, true), 'G')
     expect(notes.map((note) => note.midi)).toEqual([67])
-  })
-
-  test('問題がオクターブの端（B3）でも同じオクターブの音を鳴らす（C を選ぶと C3）', () => {
-    const notes = practice.optionNotes(question(59, false), 'C')
-    expect(notes.map((note) => note.midi)).toEqual([48])
-  })
-
-  test('聴き比べでは基準音を鳴らさない', () => {
-    const notes = practice.optionNotes(question(64, true), 'G')
-    expect(notes).toHaveLength(1)
-  })
-})
-
-describe('formatNoteKey', () => {
-  test('ドレミ表記ではシャープの音名を「ファ#」と表示する', () => {
-    expect(formatNoteKey('F#', 'solfege')).toBe('ファ#')
-  })
-
-  test('CDE 表記ではそのまま「F#」と表示する', () => {
-    expect(formatNoteKey('F#', 'letter')).toBe('F#')
-  })
-
-  test('音名でないキーはそのまま返す', () => {
-    expect(formatNoteKey('Gb', 'solfege')).toBe('Gb')
-    expect(formatNoteKey('', 'letter')).toBe('')
   })
 })

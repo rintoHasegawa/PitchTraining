@@ -16,7 +16,11 @@ import { PracticeHeader } from '../../components/PracticeHeader.tsx'
 import { ReplayButton } from '../../components/ReplayButton.tsx'
 import { play, usePracticePlayback } from '../../hooks/usePracticePlayback.ts'
 import type { AnsweredResult } from '../practice/practiceDefinition.ts'
-import { formatMelodyKeyName, formatMelodyMidi, formatMelodyMidiParts } from './melodyLabels.ts'
+import {
+  formatMelodyKeyName,
+  formatMelodyMidi,
+  formatMelodyMidiParts,
+} from '../../components/melodyLabels.ts'
 import {
   createMelodyPracticeState,
   fixedInputCount,

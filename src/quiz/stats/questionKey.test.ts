@@ -1,10 +1,6 @@
 import { describe, expect, test } from 'vitest'
 import type { AnswerRecord, Training } from '../record.ts'
-import {
-  MIN_ANSWERS_FOR_RATE,
-  calculateQuestionKeyStats,
-  listWeakQuestionKeys,
-} from './questionKey.ts'
+import { MIN_ANSWERS_FOR_RATE, calculateQuestionKeyStats } from './questionKey.ts'
 
 let clock = new Date(2026, 11, 10, 8, 0).getTime()
 
@@ -164,30 +160,5 @@ describe('混同した相手（confusedWith）', () => {
       answer('min', 'dim', training),
     ]
     expect(byKey(records, 'min')?.confusedWith).toBe('maj')
-  })
-})
-
-describe('listWeakQuestionKeys', () => {
-  test('回答数 5 回未満のキーは苦手な問題に入らない', () => {
-    const records = [...answers('P4', 0, 4), ...answers('P5', 4, 1)]
-    expect(listWeakQuestionKeys(records).map((s) => s.questionKey)).toEqual(['P5'])
-  })
-
-  test('回答数 5 回以上のキーを正答率の低い順に返す', () => {
-    const records = [
-      ...answers('P5', 5, 0),
-      ...answers('m6', 1, 4),
-      ...answers('M3', 3, 2),
-      ...answers('m2', 0, 1),
-    ]
-    expect(listWeakQuestionKeys(records).map((s) => [s.questionKey, s.rate])).toEqual([
-      ['m6', 0.2],
-      ['M3', 0.6],
-      ['P5', 1],
-    ])
-  })
-
-  test('対象のキーが無ければ空の配列', () => {
-    expect(listWeakQuestionKeys(answers('P5', 2, 2))).toEqual([])
   })
 })
