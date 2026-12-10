@@ -3,10 +3,23 @@
 
 import type { ScheduledNote } from '../../../quiz/music/scheduledNote.ts'
 
-/** 練習画面が問題に求める最小限の形（正解のキーと鳴らす音） */
+/** 練習画面が問題に求める最小限の形（正解のキー・鳴らす音・記録に残す補足） */
 export type PracticeQuestion<K extends string> = {
   readonly questionKey: K
   readonly notes: readonly ScheduledNote[]
+  /** 回答記録の detail にそのまま残す（SPEC_03「回答記録」） */
+  readonly detail: Readonly<Record<string, unknown>>
+}
+
+/**
+ * 1 回の回答の結果．練習画面が回答ごとに呼び出し元へ渡し，呼び出し元が日時と sessionId を付けて保存する．
+ * メロディの練習画面も同じ形で渡す
+ */
+export type AnsweredResult = {
+  readonly questionKey: string
+  readonly answerKey: string
+  readonly correct: boolean
+  readonly detail: Record<string, unknown>
 }
 
 export type PracticeDefinition<Q extends PracticeQuestion<K>, K extends string> = {
