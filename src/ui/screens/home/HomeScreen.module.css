@@ -45,32 +45,105 @@
   list-style: none;
 }
 
+.today {
+  margin: 0;
+  color: var(--color-muted);
+}
+
+.todayCount {
+  color: var(--color-text);
+  font-size: 1.25rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+/* カード全体を押せるように，開始ボタンの当たり判定（::after）をカード全体に広げる．歯車ボタンはその上に重ねる */
 .card {
+  position: relative;
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  width: 100%;
+  gap: 8px;
   min-height: 72px;
-  padding: 0 20px;
+  padding: 8px 8px 8px 20px;
+  box-sizing: border-box;
   border: 2px solid var(--color-border);
   border-radius: 16px;
   background: var(--color-surface);
+}
+
+.cardDisabled .cardBody {
+  opacity: 0.5;
+}
+
+.cardBody {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.startButton {
+  padding: 0;
+  border: none;
+  background: transparent;
   color: var(--color-text);
   font-size: 1.25rem;
   font-weight: 700;
   text-align: left;
 }
 
-.card:disabled {
-  opacity: 0.5;
-}
-
-.cardName {
-  flex: 1;
+.startButton::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 16px;
 }
 
 .cardStatus {
   font-size: 0.9375rem;
   font-weight: 400;
   color: var(--color-muted);
+}
+
+.cardInfo {
+  margin: 0;
+  font-size: 0.875rem;
+  color: var(--color-muted);
+}
+
+.gearButton {
+  position: relative;
+  z-index: 1;
+  min-width: 48px;
+  min-height: 48px;
+  border: none;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--color-muted);
+  font-size: 1.5rem;
+}
+
+.visuallyHidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.footer {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.footerButton {
+  min-height: 48px;
+  border: 2px solid var(--color-border);
+  border-radius: 12px;
+  background: transparent;
+  color: var(--color-text);
+  font-size: 1rem;
+  font-weight: 600;
 }

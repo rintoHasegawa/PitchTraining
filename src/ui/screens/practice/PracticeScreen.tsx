@@ -4,7 +4,8 @@ import { AudioStartError } from '../../../audio/errors.ts'
 import { isAudioRunning, playNotes, stopAllNotes } from '../../../audio/player.ts'
 import type { ScheduledNote } from '../../../quiz/music/scheduledNote.ts'
 import { AudioStartNotice } from '../../components/AudioStartNotice.tsx'
-import type { PracticeDefinition, PracticeQuestion } from './practiceDefinition.ts'
+import { ErrorNotice } from '../../components/ErrorNotice.tsx'
+import type { AnsweredResult, PracticeDefinition, PracticeQuestion } from './practiceDefinition.ts'
 import { createPracticeState, practiceReducer } from './practiceReducer.ts'
 
 import styles from './PracticeScreen.module.css'
@@ -40,6 +41,11 @@ type PracticeScreenProps<Q extends PracticeQuestion<K>, K extends string> = {
   readonly definition: PracticeDefinition<Q, K>
   /** 正解時に自動で次へ進むか（アプリの設定） */
   readonly isAutoAdvance: boolean
+  /** 回答記録を保存できなかったか（画面の上部に知らせる．練習はそのまま続けられる） */
+  readonly hasSaveError?: boolean
+  /** 回答するたびに 1 回呼ぶ（記録の保存は呼び出し元が行う） */
+  readonly onAnswered: (result: AnsweredResult) => void
+  /** 「終了」（SPEC_01「画面遷移」: 練習中の「戻る」も終了として扱う） */
   readonly onExit: () => void
 }
 
@@ -47,6 +53,8 @@ export function PracticeScreen<Q extends PracticeQuestion<K>, K extends string>(
   title,
   definition,
   isAutoAdvance,
+  hasSaveError = false,
+  onAnswered,
   onExit,
 }: PracticeScreenProps<Q, K>) {
   const [state, dispatch] = useReducer(practiceReducer<Q, K>, definition, (initial) =>
@@ -68,7 +76,15 @@ export function PracticeScreen<Q extends PracticeQuestion<K>, K extends string>(
 
   function handleOptionClick(key: K) {
     if (answer === null) {
-      dispatch({ type: 'answer', answerKey: key, isCorrect: definition.judge(question, key) })
+      const isCorrect = definition.judge(question, key)
+      dispatch({ type: 'answer', answerKey: key, isCorrect })
+      // SPEC_02「正誤と記録」: 回答した時点で正誤を記録する
+      onAnswered({
+        questionKey: question.questionKey,
+        answerKey: key,
+        correct: isCorrect,
+        detail: { ...question.detail },
+      })
       return
     }
     // SPEC_01「1 問の流れ」: 回答後のタップは聴き比べ（成績には影響しない）
@@ -117,6 +133,12 @@ export function PracticeScreen<Q extends PracticeQuestion<K>, K extends string>(
         </p>
       </header>
 
+      {hasSaveError && (
+        <ErrorNotice
+          message="記録を保存できませんでした"
+          hint="練習は続けられますが，この回の記録は成績に残らないことがあります"
+        />
+      )}
       {needsAudioStart && <AudioStartNotice onStarted={handleAudioStarted} />}
 
       <section className={styles.center}>

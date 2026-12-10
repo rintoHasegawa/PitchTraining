@@ -3,8 +3,11 @@ import { useState } from 'react'
 import { startAudio } from '../../../audio/player.ts'
 import { TRAINING_NAMES, TRAININGS } from '../../../quiz/record.ts'
 import type { Training } from '../../../quiz/record.ts'
+import { formatRate } from '../../components/answerKeyLabels.ts'
 import { AudioStartNotice } from '../../components/AudioStartNotice.tsx'
+import { ErrorNotice } from '../../components/ErrorNotice.tsx'
 import type { SampleLoadStatus } from '../../hooks/useSampleLoader.ts'
+import { useHomeOverview } from './useHomeOverview.ts'
 
 import styles from './HomeScreen.module.css'
 
@@ -15,6 +18,12 @@ type HomeScreenProps = {
   readonly onRetryLoad: () => void
   /** 音声を開始できた後に呼ぶ */
   readonly onStartPractice: (training: Training) => void
+  /** カードの歯車ボタン（練習の設定画面） */
+  readonly onOpenTrainingSettings: (training: Training) => void
+  /** 下部の「成績」 */
+  readonly onOpenRecords: () => void
+  /** 下部の「設定」（アプリの設定画面） */
+  readonly onOpenAppSettings: () => void
 }
 
 export function HomeScreen({
@@ -22,7 +31,11 @@ export function HomeScreen({
   availableTrainings,
   onRetryLoad,
   onStartPractice,
+  onOpenTrainingSettings,
+  onOpenRecords,
+  onOpenAppSettings,
 }: HomeScreenProps) {
+  const overview = useHomeOverview()
   // 音声を開始できなかったときに，開始しようとした練習を覚えておく（有効にした後にそのまま始めるため）
   const [blockedTraining, setBlockedTraining] = useState<Training | null>(null)
 
@@ -41,6 +54,19 @@ export function HomeScreen({
   return (
     <main className={styles.screen}>
       <h1 className={styles.title}>PitchTraining</h1>
+      <p className={styles.today}>
+        今日の回答数{' '}
+        <span className={styles.todayCount}>
+          {overview.todayCount === undefined ? '—' : `${overview.todayCount} 問`}
+        </span>
+      </p>
+
+      {overview.hasLoadError && (
+        <ErrorNotice
+          message="記録を読み込めませんでした"
+          hint="練習はできます．成績を表示するには，アプリを再読み込みしてください"
+        />
+      )}
 
       {sampleStatus === 'failed' && (
         <div className={styles.error} role="alert">
@@ -58,26 +84,56 @@ export function HomeScreen({
         {TRAININGS.map((training) => {
           // SPEC_01「起動と更新」: 音源の読み込みが終わるまで練習のカードは「準備中」で押せない
           const isReady = sampleStatus === 'ready' && availableTrainings.includes(training)
+          const summary = overview.summaries?.[training]
+          const recentRate = overview.recentRates?.[training]
           return (
-            <li key={training}>
+            <li
+              key={training}
+              className={isReady ? styles.card : `${styles.card} ${styles.cardDisabled}`}
+            >
+              <div className={styles.cardBody}>
+                <button
+                  type="button"
+                  className={styles.startButton}
+                  disabled={!isReady}
+                  onClick={() => handleSelect(training)}
+                >
+                  {TRAINING_NAMES[training]}
+                  {!isReady && (
+                    <>
+                      {' '}
+                      <span className={styles.cardStatus}>準備中</span>
+                    </>
+                  )}
+                </button>
+                {summary !== undefined && summary !== null && (
+                  <p className={styles.cardInfo}>{summary}</p>
+                )}
+                <p className={styles.cardInfo}>
+                  直近 7 日 {recentRate === undefined ? '—' : formatRate(recentRate)}
+                </p>
+              </div>
               <button
                 type="button"
-                className={styles.card}
-                disabled={!isReady}
-                onClick={() => handleSelect(training)}
+                className={styles.gearButton}
+                onClick={() => onOpenTrainingSettings(training)}
               >
-                <span className={styles.cardName}>{TRAINING_NAMES[training]}</span>
-                {!isReady && (
-                  <>
-                    {' '}
-                    <span className={styles.cardStatus}>準備中</span>
-                  </>
-                )}
+                <span aria-hidden="true">⚙</span>
+                <span className={styles.visuallyHidden}>{TRAINING_NAMES[training]}の設定</span>
               </button>
             </li>
           )
         })}
       </ul>
+
+      <nav className={styles.footer}>
+        <button type="button" className={styles.footerButton} onClick={onOpenRecords}>
+          成績
+        </button>
+        <button type="button" className={styles.footerButton} onClick={onOpenAppSettings}>
+          設定
+        </button>
+      </nav>
     </main>
   )
 }
