@@ -45,6 +45,12 @@
 | `npm run format` | Prettier で整形する（ファイルを書き換える） |
 | `npm run format:check` | 整形されているかだけを確認する |
 
+## アイコン (Icons)
+
+| コマンド | 内容 |
+| --- | --- |
+| `node scripts/generateIcons.mjs` | `public/favicon.svg` から iPhone・PWA 用のアイコン（PNG）を作り直す（図柄を変えたときだけ実行する．Playwright の Chromium を使う） |
+
 ## 依存パッケージ (Dependencies)
 
 | コマンド | 内容 |
