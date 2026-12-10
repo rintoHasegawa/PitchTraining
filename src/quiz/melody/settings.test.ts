@@ -2,19 +2,30 @@ import { describe, expect, test } from 'vitest'
 import { DEFAULT_MELODY_SETTINGS, validateMelodySettings } from './settings.ts'
 
 describe('DEFAULT_MELODY_SETTINGS', () => {
-  test('初期値は 3 音，3 度まで，ふつう，最初の音を表示する', () => {
+  test('初期値は 3 音，3 度まで，ふつう，最初の音を表示する，長音階，C のみ，1 オクターブ', () => {
     expect(DEFAULT_MELODY_SETTINGS).toEqual({
       length: 3,
       leapLimit: 'third',
       tempo: 'normal',
       isFirstNoteShown: true,
+      scale: 'major',
+      keyMode: 'fixed',
+      range: 'oneOctave',
     })
   })
 })
 
 describe('validateMelodySettings', () => {
   test('正しい設定はそのまま使う', () => {
-    const settings = { length: 8, leapLimit: 'octave', tempo: 'fast', isFirstNoteShown: false }
+    const settings = {
+      length: 8,
+      leapLimit: 'octave',
+      tempo: 'fast',
+      isFirstNoteShown: false,
+      scale: 'chromatic',
+      keyMode: 'random',
+      range: 'twoOctaves',
+    }
     expect(validateMelodySettings(settings)).toEqual(settings)
   })
 
@@ -63,5 +74,51 @@ describe('validateMelodySettings', () => {
 
   test('最初の音の表示が真偽値でなければ初期値（する）に戻す', () => {
     expect(validateMelodySettings({ isFirstNoteShown: 'no' }).isFirstNoteShown).toBe(true)
+  })
+
+  test('音階・調・音域が保存されていない古い設定では，その 3 項目だけ初期値を使う', () => {
+    const old = { length: 6, leapLimit: 'fifth', tempo: 'slow', isFirstNoteShown: false }
+    expect(validateMelodySettings(old)).toEqual({
+      ...old,
+      scale: 'major',
+      keyMode: 'fixed',
+      range: 'oneOctave',
+    })
+  })
+
+  test.each(['major', 'minor', 'chromatic'] as const)('音階「%s」は有効', (scale) => {
+    expect(validateMelodySettings({ scale }).scale).toBe(scale)
+  })
+
+  test.each(['fixed', 'random'] as const)('調「%s」は有効', (keyMode) => {
+    expect(validateMelodySettings({ keyMode }).keyMode).toBe(keyMode)
+  })
+
+  test.each(['oneOctave', 'twoOctaves'] as const)('音域「%s」は有効', (range) => {
+    expect(validateMelodySettings({ range }).range).toBe(range)
+  })
+
+  test('選択肢に無い音階は，その項目だけ初期値（長音階）に戻す', () => {
+    expect(validateMelodySettings({ scale: 'dorian', keyMode: 'random' })).toEqual({
+      ...DEFAULT_MELODY_SETTINGS,
+      keyMode: 'random',
+    })
+    expect(validateMelodySettings({ scale: 0 }).scale).toBe('major')
+  })
+
+  test('選択肢に無い調は，その項目だけ初期値（C のみ）に戻す', () => {
+    expect(validateMelodySettings({ keyMode: 'G', scale: 'minor' })).toEqual({
+      ...DEFAULT_MELODY_SETTINGS,
+      scale: 'minor',
+    })
+    expect(validateMelodySettings({ keyMode: null }).keyMode).toBe('fixed')
+  })
+
+  test('選択肢に無い音域は，その項目だけ初期値（1 オクターブ）に戻す', () => {
+    expect(validateMelodySettings({ range: 'threeOctaves', scale: 'chromatic' })).toEqual({
+      ...DEFAULT_MELODY_SETTINGS,
+      scale: 'chromatic',
+    })
+    expect(validateMelodySettings({ range: 2 }).range).toBe('oneOctave')
   })
 })

@@ -1,7 +1,13 @@
 import {
+  MELODY_KEY_MODES,
+  MELODY_KEY_MODE_NAMES,
   MELODY_LEAP_LIMITS,
   MELODY_LEAP_LIMIT_NAMES,
   MELODY_LENGTHS,
+  MELODY_RANGES,
+  MELODY_RANGE_NAMES,
+  MELODY_SCALES,
+  MELODY_SCALE_NAMES,
   MELODY_TEMPOS,
   MELODY_TEMPO_NAMES,
 } from '../../../quiz/melody/settings.ts'
@@ -46,6 +52,27 @@ export function MelodySettingsForm({ settings, onChange }: MelodySettingsFormPro
         value={settings.isFirstNoteShown}
         optionLabel={(isFirstNoteShown) => (isFirstNoteShown ? 'する' : 'しない')}
         onChange={(isFirstNoteShown) => onChange({ ...settings, isFirstNoteShown })}
+      />
+      <ChoiceField
+        legend="音階"
+        options={MELODY_SCALES}
+        value={settings.scale}
+        optionLabel={(scale) => MELODY_SCALE_NAMES[scale]}
+        onChange={(scale) => onChange({ ...settings, scale })}
+      />
+      <ChoiceField
+        legend="調"
+        options={MELODY_KEY_MODES}
+        value={settings.keyMode}
+        optionLabel={(keyMode) => MELODY_KEY_MODE_NAMES[keyMode]}
+        onChange={(keyMode) => onChange({ ...settings, keyMode })}
+      />
+      <ChoiceField
+        legend="音域"
+        options={MELODY_RANGES}
+        value={settings.range}
+        optionLabel={(range) => MELODY_RANGE_NAMES[range]}
+        onChange={(range) => onChange({ ...settings, range })}
       />
     </SettingsFieldList>
   )
