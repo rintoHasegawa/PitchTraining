@@ -5,12 +5,53 @@
     'Hiragino Sans',
     sans-serif;
   color-scheme: light dark;
+
+  --color-bg: #ffffff;
+  --color-text: #1c1c1e;
+  --color-muted: #6c6c70;
+  --color-surface: #f2f2f7;
+  --color-border: #d1d1d6;
+  --color-primary: #0a64d6;
+  --color-on-primary: #ffffff;
+  --color-correct: #1f8a3b;
+  --color-incorrect: #d1302f;
+  --color-warning-bg: #fff4d6;
+}
+
+/* SPEC_01「基本方針」: ライト・ダークは端末の設定に従う */
+@media (prefers-color-scheme: dark) {
+  :root {
+    --color-bg: #000000;
+    --color-text: #f2f2f7;
+    --color-muted: #a1a1a6;
+    --color-surface: #1c1c1e;
+    --color-border: #3a3a3c;
+    --color-primary: #3d8bfd;
+    --color-on-primary: #ffffff;
+    --color-correct: #2e9e4f;
+    --color-incorrect: #e5484d;
+    --color-warning-bg: #3a2f10;
+  }
 }
 
 body {
   margin: 0;
+  background: var(--color-bg);
+  color: var(--color-text);
+  /* 練習中に画面が引っ張られて動かないようにする */
+  overscroll-behavior: none;
 }
 
-main {
-  padding: 16px;
+button {
+  font-family: inherit;
+  cursor: pointer;
+  /* 素早く続けてタップしたときに iPhone で拡大されないようにする */
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+button:disabled {
+  cursor: default;
 }
