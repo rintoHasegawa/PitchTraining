@@ -18,6 +18,19 @@ let masterGain: GainNode | null = null
 let sampleBuffers: ReadonlyMap<number, AudioBuffer> | null = null
 let loadingPromise: Promise<void> | null = null
 const activeSources = new Set<AudioBufferSourceNode>()
+// iOS では画面のロックやアプリの切り替えで音声が中断され，復帰後も state が 'running' のまま
+// 音が出なくなることがある．中断の可能性があったら AudioContext を作り直す（音源の AudioBuffer は使い回せる）
+let isContextStale = false
+
+function markContextStale(): void {
+  isContextStale = true
+}
+
+if (typeof document !== 'undefined') {
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') markContextStale()
+  })
+}
 
 function getContext(): AudioContext {
   if (audioContext === null) {
@@ -25,6 +38,14 @@ function getContext(): AudioContext {
       throw new AudioStartError('この端末では Web Audio API が使えません')
     }
     audioContext = new AudioContext()
+    // iOS の Safari は中断されると独自の状態 'interrupted' になる
+    const context = audioContext
+    context.addEventListener('statechange', () => {
+      // 作り直した後に古い AudioContext から届いたイベントでは，新しい AudioContext を捨てない
+      if (context !== audioContext) return
+      // 'interrupted' は型定義に無い iOS 独自の状態のため，文字列として比べる
+      if ((context.state as string) === 'interrupted') markContextStale()
+    })
     // 和音を重ねたときの音割れを防ぐため，すべての音をコンプレッサーに通して出力する
     const compressor = audioContext.createDynamicsCompressor()
     compressor.connect(audioContext.destination)
@@ -82,7 +103,24 @@ export function areSamplesLoaded(): boolean {
 
 /** 音声が鳴らせる状態か（false のときは「タップして音を有効にする」を出す） */
 export function isAudioRunning(): boolean {
-  return audioContext !== null && isRunning(audioContext)
+  return audioContext !== null && !isContextStale && isRunning(audioContext)
+}
+
+/** 中断された可能性のある AudioContext を捨てる．次の getContext で作り直される */
+function discardStaleContext(): void {
+  if (!isContextStale || audioContext === null) {
+    isContextStale = false
+    return
+  }
+  stopAllNotes()
+  const oldContext = audioContext
+  audioContext = null
+  masterGain = null
+  isContextStale = false
+  oldContext.close().catch((error: unknown) => {
+    // 古い AudioContext を閉じられなくても，新しい AudioContext で鳴らせるため続ける
+    console.error('中断された音声を閉じられませんでした', error)
+  })
 }
 
 function withTimeout(promise: Promise<void>, timeoutMs: number): Promise<void> {
@@ -111,6 +149,7 @@ function withTimeout(promise: Promise<void>, timeoutMs: number): Promise<void> {
 export async function startAudio(): Promise<void> {
   // 消音スイッチへの対処と resume は，タップの処理の中で同期的に呼ぶ必要がある（await の前に置く）
   enablePlaybackSession()
+  discardStaleContext()
   const context = getContext()
   if (isRunning(context)) return
   try {
@@ -130,6 +169,10 @@ export async function startAudio(): Promise<void> {
 export function playNotes(notes: readonly ScheduledNote[]): void {
   if (sampleBuffers === null || audioContext === null || masterGain === null) {
     throw new Error('音源の読み込みが終わる前に再生しようとしました')
+  }
+  if (isContextStale) {
+    // 中断から復帰した後は，タップで startAudio を呼んで作り直してもらう
+    throw new AudioStartError('音声が中断されました')
   }
   if (!isRunning(audioContext)) {
     throw new AudioStartError(`音声が開始されていません（状態: ${audioContext.state}）`)
