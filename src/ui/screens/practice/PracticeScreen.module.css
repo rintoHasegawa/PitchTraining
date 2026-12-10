@@ -7,38 +7,6 @@
   padding: calc(env(safe-area-inset-top) + 8px) 16px calc(env(safe-area-inset-bottom) + 16px);
 }
 
-.header {
-  display: grid;
-  grid-template-columns: 1fr auto 1fr;
-  align-items: center;
-  gap: 8px;
-}
-
-.exitButton {
-  justify-self: start;
-  min-width: 64px;
-  min-height: 44px;
-  padding: 0 12px;
-  border: none;
-  border-radius: 10px;
-  background: var(--color-surface);
-  color: var(--color-text);
-  font-size: 1rem;
-}
-
-.title {
-  margin: 0;
-  font-size: 1.125rem;
-}
-
-.score {
-  justify-self: end;
-  margin: 0;
-  font-size: 1rem;
-  font-variant-numeric: tabular-nums;
-  color: var(--color-muted);
-}
-
 /* 中央の領域が伸びて，選択肢を画面の下半分（親指の届く位置）に押し下げる */
 .center {
   flex: 1;
