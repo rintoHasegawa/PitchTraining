@@ -5,6 +5,7 @@ import {
   buildMelodyNotes,
   formatMelodyAnswerKey,
   generateMelodyQuestion,
+  hasTonicChord,
   initialMelodyInput,
   melodyPitchPool,
   melodyQuestionPool,
@@ -41,6 +42,23 @@ const LEAP_LIMIT_STEPS = { third: 2, fifth: 4, octave: 7 } as const
 describe('melodyPitchPool', () => {
   test('初期設定（長音階・C・1 オクターブ）で使う音はハ長調の C4〜C5 の白鍵 8 音（低い順）', () => {
     expect(melodyPitchPool('major', 0, 'oneOctave')).toEqual(WHITE_KEYS_C4_TO_C5)
+  })
+})
+
+describe('hasTonicChord', () => {
+  test('ハ長調では主和音を鳴らさない', () => {
+    expect(hasTonicChord('major', 0)).toBe(false)
+  })
+
+  test('ハ長調以外の長音階と，短音階では主和音を鳴らす', () => {
+    expect(hasTonicChord('major', 7)).toBe(true)
+    expect(hasTonicChord('minor', 0)).toBe(true)
+    expect(hasTonicChord('minor', 9)).toBe(true)
+  })
+
+  test('半音階では主音に関わらず主和音を鳴らさない', () => {
+    expect(hasTonicChord('chromatic', 0)).toBe(false)
+    expect(hasTonicChord('chromatic', 7)).toBe(false)
   })
 })
 

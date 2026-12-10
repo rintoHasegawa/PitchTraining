@@ -185,6 +185,31 @@ describe('generateIntervalQuestion', () => {
     }
   })
 
+  test('直前と同じ音程でも，高さが違えば続けて出す', () => {
+    const settings = settingsWith({ intervals: ['M2', 'M3'], range: 'narrow' })
+    const previous = buildPrevious('M2', C4)
+    const questions = Array.from({ length: 50 }, (_, seed) =>
+      generateIntervalQuestion(settings, createSeededRandom(seed), previous),
+    )
+    const sameKey = questions.filter((question) => question.questionKey === 'M2')
+    expect(sameKey.length).toBeGreaterThan(0)
+    for (const question of sameKey) {
+      expect(Math.min(...midisOf(question))).not.toBe(C4)
+    }
+  })
+
+  test('直前と同じ高さでも，音程が違えば続けて出す', () => {
+    const settings = settingsWith({ intervals: ['M2', 'M3'], range: 'narrow' })
+    const previous = buildPrevious('M2', C4)
+    const questions = Array.from({ length: 200 }, (_, seed) =>
+      generateIntervalQuestion(settings, createSeededRandom(seed), previous),
+    )
+    const sameLowerMidi = questions.filter(
+      (question) => question.questionKey === 'M3' && Math.min(...midisOf(question)) === C4,
+    )
+    expect(sameLowerMidi.length).toBeGreaterThan(0)
+  })
+
   test('狭い音域の完全 8 度を出した直後は，完全 8 度以外を出す', () => {
     const settings = settingsWith({ intervals: ['P8', 'M2'], range: 'narrow' })
     const previous = buildPrevious('P8', C4)
