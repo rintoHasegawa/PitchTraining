@@ -1,6 +1,6 @@
 import { cleanup, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { beforeEach, describe, expect, test, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 
 import type { MelodySettings } from '../../../quiz/melody/settings.ts'
 import { createSeededRandom } from '../../../quiz/music/random.ts'
@@ -92,6 +92,10 @@ function slotTexts(): string[] {
 beforeEach(() => {
   resetAudioMock()
   vi.spyOn(console, 'error').mockImplementation(() => {})
+})
+
+afterEach(() => {
+  vi.restoreAllMocks()
 })
 
 describe('MelodyPracticeScreen', () => {

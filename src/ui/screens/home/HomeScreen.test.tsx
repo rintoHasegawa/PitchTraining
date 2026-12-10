@@ -1,6 +1,6 @@
 import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { beforeEach, describe, expect, test, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 
 import type { AnswerRecord, Training } from '../../../quiz/record.ts'
 import { TRAININGS } from '../../../quiz/record.ts'
@@ -66,6 +66,10 @@ beforeEach(async () => {
   await resetDatabaseForTest()
   resetAudioMock()
   vi.spyOn(console, 'error').mockImplementation(() => {})
+})
+
+afterEach(() => {
+  vi.restoreAllMocks()
 })
 
 describe('HomeScreen', () => {
