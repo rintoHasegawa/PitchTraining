@@ -1,19 +1,14 @@
 import { describe, expect, test } from 'vitest'
-import type { AnswerRecord } from '../record.ts'
 import { makeAnswerRecord } from '../../test/answerRecord.ts'
 import { calculateAccuracy, filterByTraining, toAccuracy } from './accuracy.ts'
-
-function record(overrides: Partial<AnswerRecord> = {}): AnswerRecord {
-  return makeAnswerRecord({ answeredAt: new Date(2026, 11, 10, 12, 0).getTime(), ...overrides })
-}
 
 describe('calculateAccuracy', () => {
   test('正答率は正解数 ÷ 回答数になる', () => {
     const records = [
-      record({ correct: true }),
-      record({ correct: true }),
-      record({ correct: true }),
-      record({ correct: false, answerKey: 'P4' }),
+      makeAnswerRecord({ correct: true }),
+      makeAnswerRecord({ correct: true }),
+      makeAnswerRecord({ correct: true }),
+      makeAnswerRecord({ correct: false, answerKey: 'P4' }),
     ]
     expect(calculateAccuracy(records)).toEqual({ answeredCount: 4, correctCount: 3, rate: 0.75 })
   })
@@ -23,11 +18,11 @@ describe('calculateAccuracy', () => {
   })
 
   test('全問正解なら正答率は 1', () => {
-    expect(calculateAccuracy([record(), record()]).rate).toBe(1)
+    expect(calculateAccuracy([makeAnswerRecord(), makeAnswerRecord()]).rate).toBe(1)
   })
 
   test('全問不正解なら正答率は 0（null ではない）', () => {
-    expect(calculateAccuracy([record({ correct: false })]).rate).toBe(0)
+    expect(calculateAccuracy([makeAnswerRecord({ correct: false })]).rate).toBe(0)
   })
 })
 
@@ -54,21 +49,25 @@ describe('toAccuracy', () => {
 
 describe('filterByTraining', () => {
   test('指定した練習の種類の記録だけを返す', () => {
-    const interval = record({ training: 'interval' })
-    const note = record({ training: 'note', questionKey: 'C', answerKey: 'C' })
-    const chord = record({ training: 'chord', questionKey: 'maj', answerKey: 'maj' })
-    const melody = record({ training: 'melody', questionKey: 'len4', answerKey: 'C4,D4,E4,F4' })
+    const interval = makeAnswerRecord({ training: 'interval' })
+    const note = makeAnswerRecord({ training: 'note', questionKey: 'C', answerKey: 'C' })
+    const chord = makeAnswerRecord({ training: 'chord', questionKey: 'maj', answerKey: 'maj' })
+    const melody = makeAnswerRecord({
+      training: 'melody',
+      questionKey: 'len4',
+      answerKey: 'C4,D4,E4,F4',
+    })
     const all = [interval, note, chord, melody, interval]
     expect(filterByTraining(all, 'interval')).toEqual([interval, interval])
     expect(filterByTraining(all, 'melody')).toEqual([melody])
   })
 
   test('該当する記録が無ければ空の配列を返す', () => {
-    expect(filterByTraining([record({ training: 'interval' })], 'chord')).toEqual([])
+    expect(filterByTraining([makeAnswerRecord({ training: 'interval' })], 'chord')).toEqual([])
   })
 
   test('入力の配列を書き換えない', () => {
-    const all = [record({ training: 'interval' }), record({ training: 'note' })]
+    const all = [makeAnswerRecord({ training: 'interval' }), makeAnswerRecord({ training: 'note' })]
     const copy = [...all]
     filterByTraining(all, 'note')
     expect(all).toEqual(copy)
