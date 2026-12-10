@@ -2,7 +2,7 @@ import { describe, expect, test } from 'vitest'
 import { PITCH_CLASSES, midiToPitchClass } from '../music/note.ts'
 import type { PitchClass } from '../music/note.ts'
 import { createSeededRandom } from '../music/random.ts'
-import type { Random } from '../music/random.ts'
+import { generateMany } from '../../test/generateMany.ts'
 import { buildNoteComparisonNotes, buildNoteNotes, generateNoteQuestion } from './generate.ts'
 import type { NoteQuestion } from './generate.ts'
 import { DEFAULT_NOTE_SETTINGS } from './settings.ts'
@@ -13,6 +13,7 @@ const C3 = 48
 const C4 = 60
 const B4 = 71
 const B5 = 83
+const C6 = 84
 
 const RANGES = {
   narrow: { low: C4, high: B4 },
@@ -22,18 +23,6 @@ const RANGES = {
 
 function settingsWith(overrides: Partial<NoteSettings>): NoteSettings {
   return { ...DEFAULT_NOTE_SETTINGS, ...overrides }
-}
-
-/** 直前の問題を渡しながら count 問続けて作る */
-function generateMany(settings: NoteSettings, random: Random, count: number) {
-  const questions: NoteQuestion[] = []
-  let previous: NoteQuestion | null = null
-  for (let i = 0; i < count; i++) {
-    const question = generateNoteQuestion(settings, random, previous)
-    questions.push(question)
-    previous = question
-  }
-  return questions
 }
 
 function makeQuestion(midi: number, hasReference: boolean): NoteQuestion {
@@ -93,7 +82,12 @@ describe('generateNoteQuestion', () => {
 
   test('正解のキーは問題の音の音名（オクターブを除く・シャープ表記）', () => {
     const settings = settingsWith({ pitchClasses: PITCH_CLASSES, range: 'wide' })
-    for (const question of generateMany(settings, createSeededRandom(3), 500)) {
+    for (const question of generateMany(
+      generateNoteQuestion,
+      settings,
+      createSeededRandom(3),
+      500,
+    )) {
       expect(PITCH_CLASSES).toContain(question.questionKey)
       expect(midiToPitchClass(question.detail.midi)).toBe(question.questionKey)
     }
@@ -101,7 +95,12 @@ describe('generateNoteQuestion', () => {
 
   test('正解のキーは設定で有効にした音の中から選ばれる', () => {
     const settings = settingsWith({ pitchClasses: ['C#', 'F#', 'A'] })
-    for (const question of generateMany(settings, createSeededRandom(5), 300)) {
+    for (const question of generateMany(
+      generateNoteQuestion,
+      settings,
+      createSeededRandom(5),
+      300,
+    )) {
       expect(['C#', 'F#', 'A']).toContain(question.questionKey)
     }
   })
@@ -110,7 +109,12 @@ describe('generateNoteQuestion', () => {
     const settings = settingsWith({ pitchClasses: ['C', 'E', 'G'], range: 'normal' })
     const counts: Partial<Record<PitchClass, number>> = {}
     const total = 6000
-    for (const question of generateMany(settings, createSeededRandom(2024), total)) {
+    for (const question of generateMany(
+      generateNoteQuestion,
+      settings,
+      createSeededRandom(2024),
+      total,
+    )) {
       counts[question.questionKey] = (counts[question.questionKey] ?? 0) + 1
     }
     for (const key of ['C', 'E', 'G'] as const) {
@@ -126,7 +130,9 @@ describe('generateNoteQuestion', () => {
         pitchClasses: PITCH_CLASSES,
         range: rangeKey as NoteSettings['range'],
       })
-      const midis = generateMany(settings, createSeededRandom(31), 3000).map((q) => q.detail.midi)
+      const midis = generateMany(generateNoteQuestion, settings, createSeededRandom(31), 3000).map(
+        (q) => q.detail.midi,
+      )
       for (const midi of midis) {
         expect(midi).toBeGreaterThanOrEqual(range.low)
         expect(midi).toBeLessThanOrEqual(range.high)
@@ -138,17 +144,27 @@ describe('generateNoteQuestion', () => {
 
   test('鳴らす音（基準音を含む）はすべて C2〜C6 に収まる', () => {
     const settings = settingsWith({ pitchClasses: PITCH_CLASSES, range: 'wide' })
-    for (const question of generateMany(settings, createSeededRandom(9), 1000)) {
+    for (const question of generateMany(
+      generateNoteQuestion,
+      settings,
+      createSeededRandom(9),
+      1000,
+    )) {
       for (const note of question.notes) {
         expect(note.midi).toBeGreaterThanOrEqual(C2)
-        expect(note.midi).toBeLessThanOrEqual(84)
+        expect(note.midi).toBeLessThanOrEqual(C6)
       }
     }
   })
 
   test('基準音ありでは C4 → 問題の音の順に鳴らす', () => {
     const settings = settingsWith({ hasReference: true })
-    for (const question of generateMany(settings, createSeededRandom(4), 50)) {
+    for (const question of generateMany(
+      generateNoteQuestion,
+      settings,
+      createSeededRandom(4),
+      50,
+    )) {
       expect(question.detail.hasReference).toBe(true)
       expect(question.notes).toEqual(buildNoteNotes(question.detail.midi, true))
     }
@@ -156,7 +172,12 @@ describe('generateNoteQuestion', () => {
 
   test('基準音なしでは問題の音だけを鳴らす', () => {
     const settings = settingsWith({ hasReference: false, range: 'wide' })
-    for (const question of generateMany(settings, createSeededRandom(4), 50)) {
+    for (const question of generateMany(
+      generateNoteQuestion,
+      settings,
+      createSeededRandom(4),
+      50,
+    )) {
       expect(question.detail.hasReference).toBe(false)
       expect(question.notes).toEqual([
         { midi: question.detail.midi, startSec: 0, durationSec: 1.0 },
@@ -166,7 +187,7 @@ describe('generateNoteQuestion', () => {
 
   test('同じ問題（音名と音の高さが同じ）は 2 問続けて出さない', () => {
     const settings = settingsWith({ pitchClasses: ['C', 'D'], range: 'normal' })
-    const questions = generateMany(settings, createSeededRandom(8), 2000)
+    const questions = generateMany(generateNoteQuestion, settings, createSeededRandom(8), 2000)
     for (let i = 1; i < questions.length; i++) {
       expect(questions[i].detail.midi).not.toBe(questions[i - 1].detail.midi)
     }
@@ -184,7 +205,7 @@ describe('generateNoteQuestion', () => {
 
   test('音域が 1 オクターブより広ければ，同じ音名を別の高さで続けて出すことがある', () => {
     const settings = settingsWith({ pitchClasses: ['C', 'D'], range: 'wide' })
-    const questions = generateMany(settings, createSeededRandom(10), 500)
+    const questions = generateMany(generateNoteQuestion, settings, createSeededRandom(10), 500)
     const hasSameKeyInRow = questions.some(
       (q, i) => i > 0 && q.questionKey === questions[i - 1].questionKey,
     )
@@ -193,7 +214,12 @@ describe('generateNoteQuestion', () => {
 
   test('問題の補足から同じ問題の音を作り直せる（もう一度聴くでも基準音から鳴らす）', () => {
     const settings = settingsWith({ pitchClasses: PITCH_CLASSES, range: 'wide' })
-    for (const question of generateMany(settings, createSeededRandom(21), 200)) {
+    for (const question of generateMany(
+      generateNoteQuestion,
+      settings,
+      createSeededRandom(21),
+      200,
+    )) {
       expect(buildNoteNotes(question.detail.midi, question.detail.hasReference)).toEqual(
         question.notes,
       )
@@ -201,8 +227,8 @@ describe('generateNoteQuestion', () => {
   })
 
   test('同じ種の乱数からは同じ問題の並びになる', () => {
-    const a = generateMany(DEFAULT_NOTE_SETTINGS, createSeededRandom(100), 20)
-    const b = generateMany(DEFAULT_NOTE_SETTINGS, createSeededRandom(100), 20)
+    const a = generateMany(generateNoteQuestion, DEFAULT_NOTE_SETTINGS, createSeededRandom(100), 20)
+    const b = generateMany(generateNoteQuestion, DEFAULT_NOTE_SETTINGS, createSeededRandom(100), 20)
     expect(a).toEqual(b)
   })
 

@@ -2,7 +2,7 @@ import { describe, expect, test } from 'vitest'
 import { CHORD_KEYS, CHORD_TONES } from '../music/chord.ts'
 import type { ChordKey } from '../music/chord.ts'
 import { createSeededRandom } from '../music/random.ts'
-import type { Random } from '../music/random.ts'
+import { generateMany } from '../../test/generateMany.ts'
 import { buildChordComparisonNotes, buildChordNotes, generateChordQuestion } from './generate.ts'
 import type { ChordQuestion } from './generate.ts'
 import { DEFAULT_CHORD_SETTINGS } from './settings.ts'
@@ -23,18 +23,6 @@ const FOUR_NOTE_CHORDS: readonly ChordKey[] = ['maj7', '7', 'm7', 'm7b5', 'dim7'
 
 function settingsWith(overrides: Partial<ChordSettings>): ChordSettings {
   return { ...DEFAULT_CHORD_SETTINGS, ...overrides }
-}
-
-/** 直前の問題を渡しながら count 問続けて作る */
-function generateMany(settings: ChordSettings, random: Random, count: number) {
-  const questions: ChordQuestion[] = []
-  let previous: ChordQuestion | null = null
-  for (let i = 0; i < count; i++) {
-    const question = generateChordQuestion(settings, random, previous)
-    questions.push(question)
-    previous = question
-  }
-  return questions
 }
 
 function midisOf(notes: ChordQuestion['notes']): number[] {
@@ -134,7 +122,12 @@ describe('generateChordQuestion', () => {
 
   test('鳴らす音は正解の和音の構成音でできている（転回形を含む）', () => {
     for (const settings of ALL_SETTINGS_VARIANTS) {
-      for (const question of generateMany(settings, createSeededRandom(11), 300)) {
+      for (const question of generateMany(
+        generateChordQuestion,
+        settings,
+        createSeededRandom(11),
+        300,
+      )) {
         const midis = midisOf(question.notes)
         expect(midis).toHaveLength(CHORD_TONES[question.questionKey].length)
         expect(toneSet(midis, question.detail.rootMidi)).toEqual(
@@ -146,7 +139,12 @@ describe('generateChordQuestion', () => {
 
   test('基本形のみでは一番低い音が根音になる', () => {
     const settings = settingsWith({ chords: CHORD_KEYS, inversionMode: 'rootPosition' })
-    for (const question of generateMany(settings, createSeededRandom(12), 300)) {
+    for (const question of generateMany(
+      generateChordQuestion,
+      settings,
+      createSeededRandom(12),
+      300,
+    )) {
       expect(question.detail.inversion).toBe(0)
       expect(lowestOf(question)).toBe(question.detail.rootMidi)
     }
@@ -154,7 +152,12 @@ describe('generateChordQuestion', () => {
 
   test('正解のキーは設定で有効にした和音の中から選ばれる', () => {
     const settings = settingsWith({ chords: ['sus4', 'm7b5', 'dim7'] })
-    for (const question of generateMany(settings, createSeededRandom(5), 300)) {
+    for (const question of generateMany(
+      generateChordQuestion,
+      settings,
+      createSeededRandom(5),
+      300,
+    )) {
       expect(['sus4', 'm7b5', 'dim7']).toContain(question.questionKey)
     }
   })
@@ -166,7 +169,12 @@ describe('generateChordQuestion', () => {
     })
     const counts: Partial<Record<ChordKey, number>> = {}
     const total = 6000
-    for (const question of generateMany(settings, createSeededRandom(2024), total)) {
+    for (const question of generateMany(
+      generateChordQuestion,
+      settings,
+      createSeededRandom(2024),
+      total,
+    )) {
       counts[question.questionKey] = (counts[question.questionKey] ?? 0) + 1
     }
     for (const key of ['maj', 'm7', 'dim7'] as const) {
@@ -180,7 +188,12 @@ describe('generateChordQuestion', () => {
     const settings = settingsWith({ chords: ['maj', 'min'], inversionMode: 'withInversions' })
     const counts = [0, 0, 0]
     const total = 6000
-    for (const question of generateMany(settings, createSeededRandom(7), total)) {
+    for (const question of generateMany(
+      generateChordQuestion,
+      settings,
+      createSeededRandom(7),
+      total,
+    )) {
       counts[question.detail.inversion]++
     }
     for (const count of counts) {
@@ -197,7 +210,12 @@ describe('generateChordQuestion', () => {
     })
     const counts = [0, 0, 0, 0]
     const total = 4000
-    for (const question of generateMany(settings, createSeededRandom(17), total)) {
+    for (const question of generateMany(
+      generateChordQuestion,
+      settings,
+      createSeededRandom(17),
+      total,
+    )) {
       counts[question.detail.inversion]++
     }
     for (const count of counts) {
@@ -208,9 +226,12 @@ describe('generateChordQuestion', () => {
 
   test('転回形では一番低い音が根音でない', () => {
     const settings = settingsWith({ chords: CHORD_KEYS, inversionMode: 'withInversions' })
-    const inverted = generateMany(settings, createSeededRandom(13), 500).filter(
-      (q) => q.detail.inversion > 0,
-    )
+    const inverted = generateMany(
+      generateChordQuestion,
+      settings,
+      createSeededRandom(13),
+      500,
+    ).filter((q) => q.detail.inversion > 0)
     expect(inverted.length).toBeGreaterThan(0)
     for (const question of inverted) {
       expect(lowestOf(question)).toBeGreaterThan(question.detail.rootMidi)
@@ -220,7 +241,7 @@ describe('generateChordQuestion', () => {
   for (const [rangeKey, range] of Object.entries(ROOT_RANGES)) {
     test(`根音の音域「${rangeKey}」では根音が音域内（端を含む）に収まり，両端も出る`, () => {
       const settings = settingsWith({ range: rangeKey as ChordSettings['range'] })
-      const roots = generateMany(settings, createSeededRandom(31), 3000).map(
+      const roots = generateMany(generateChordQuestion, settings, createSeededRandom(31), 3000).map(
         (q) => q.detail.rootMidi,
       )
       for (const root of roots) {
@@ -237,7 +258,12 @@ describe('generateChordQuestion', () => {
         inversionMode: 'withInversions',
         range: rangeKey as ChordSettings['range'],
       })
-      for (const question of generateMany(settings, createSeededRandom(32), 500)) {
+      for (const question of generateMany(
+        generateChordQuestion,
+        settings,
+        createSeededRandom(32),
+        500,
+      )) {
         expect(question.detail.rootMidi).toBeGreaterThanOrEqual(range.low)
         expect(question.detail.rootMidi).toBeLessThanOrEqual(range.high)
       }
@@ -246,7 +272,12 @@ describe('generateChordQuestion', () => {
 
   test('鳴らす音はすべて C2〜C6 に収まる', () => {
     for (const settings of ALL_SETTINGS_VARIANTS) {
-      for (const question of generateMany(settings, createSeededRandom(41), 300)) {
+      for (const question of generateMany(
+        generateChordQuestion,
+        settings,
+        createSeededRandom(41),
+        300,
+      )) {
         for (const midi of midisOf(question.notes)) {
           expect(midi).toBeGreaterThanOrEqual(C2)
           expect(midi).toBeLessThanOrEqual(C6)
@@ -257,7 +288,12 @@ describe('generateChordQuestion', () => {
 
   test('同時では全部の音を 2.0 秒同時に鳴らす', () => {
     const settings = settingsWith({ directions: ['harmonic'] })
-    for (const question of generateMany(settings, createSeededRandom(9), 50)) {
+    for (const question of generateMany(
+      generateChordQuestion,
+      settings,
+      createSeededRandom(9),
+      50,
+    )) {
       expect(question.detail.direction).toBe('harmonic')
       for (const note of question.notes) {
         expect(note).toMatchObject({ startSec: 0, durationSec: 2.0 })
@@ -268,14 +304,16 @@ describe('generateChordQuestion', () => {
   test('鳴らし方を複数選んだ場合は，問題ごとにその中から選ぶ', () => {
     const settings = settingsWith({ directions: ['harmonic', 'arpeggio'] })
     const seen = new Set(
-      generateMany(settings, createSeededRandom(12), 200).map((q) => q.detail.direction),
+      generateMany(generateChordQuestion, settings, createSeededRandom(12), 200).map(
+        (q) => q.detail.direction,
+      ),
     )
     expect(seen).toEqual(new Set(['harmonic', 'arpeggio']))
   })
 
   test('同じ問題（種類と鳴らす音の組が同じ）は 2 問続けて出さない（基本形のみ）', () => {
     const settings = settingsWith({ chords: ['maj', 'min'], range: 'narrow' })
-    const questions = generateMany(settings, createSeededRandom(8), 2000)
+    const questions = generateMany(generateChordQuestion, settings, createSeededRandom(8), 2000)
     for (let i = 1; i < questions.length; i++) {
       expect(isSameQuestion(questions[i], questions[i - 1])).toBe(false)
     }
@@ -289,7 +327,7 @@ describe('generateChordQuestion', () => {
       inversionMode: 'withInversions',
       range: 'narrow',
     })
-    const questions = generateMany(settings, createSeededRandom(8), 3000)
+    const questions = generateMany(generateChordQuestion, settings, createSeededRandom(8), 3000)
     for (let i = 1; i < questions.length; i++) {
       expect(isSameQuestion(questions[i], questions[i - 1])).toBe(false)
     }
@@ -297,7 +335,12 @@ describe('generateChordQuestion', () => {
 
   test('問題の補足から同じ問題の音を作り直せる（もう一度聴く用）', () => {
     for (const settings of ALL_SETTINGS_VARIANTS) {
-      for (const question of generateMany(settings, createSeededRandom(21), 200)) {
+      for (const question of generateMany(
+        generateChordQuestion,
+        settings,
+        createSeededRandom(21),
+        200,
+      )) {
         expect(
           buildChordNotes(
             question.detail.rootMidi,
@@ -311,8 +354,18 @@ describe('generateChordQuestion', () => {
   })
 
   test('同じ種の乱数からは同じ問題の並びになる', () => {
-    const a = generateMany(DEFAULT_CHORD_SETTINGS, createSeededRandom(100), 20)
-    const b = generateMany(DEFAULT_CHORD_SETTINGS, createSeededRandom(100), 20)
+    const a = generateMany(
+      generateChordQuestion,
+      DEFAULT_CHORD_SETTINGS,
+      createSeededRandom(100),
+      20,
+    )
+    const b = generateMany(
+      generateChordQuestion,
+      DEFAULT_CHORD_SETTINGS,
+      createSeededRandom(100),
+      20,
+    )
     expect(a).toEqual(b)
   })
 
@@ -326,7 +379,12 @@ describe('generateChordQuestion', () => {
 describe('buildChordComparisonNotes', () => {
   test('タップした和音の構成音を，問題と同じ根音で鳴らす', () => {
     const settings = settingsWith({ chords: CHORD_KEYS })
-    for (const question of generateMany(settings, createSeededRandom(51), 100)) {
+    for (const question of generateMany(
+      generateChordQuestion,
+      settings,
+      createSeededRandom(51),
+      100,
+    )) {
       for (const chordKey of CHORD_KEYS) {
         const midis = midisOf(buildChordComparisonNotes(question, chordKey))
         expect(midis).toHaveLength(CHORD_TONES[chordKey].length)
@@ -347,7 +405,12 @@ describe('buildChordComparisonNotes', () => {
 
   test('問題と同じ和音をタップすると問題と同じ音を鳴らす', () => {
     for (const settings of ALL_SETTINGS_VARIANTS) {
-      for (const question of generateMany(settings, createSeededRandom(52), 100)) {
+      for (const question of generateMany(
+        generateChordQuestion,
+        settings,
+        createSeededRandom(52),
+        100,
+      )) {
         expect(buildChordComparisonNotes(question, question.questionKey)).toEqual(question.notes)
       }
     }
@@ -355,7 +418,12 @@ describe('buildChordComparisonNotes', () => {
 
   test('出題中の和音をタップしたときの音もすべて C2〜C6 に収まる', () => {
     for (const settings of ALL_SETTINGS_VARIANTS) {
-      for (const question of generateMany(settings, createSeededRandom(53), 200)) {
+      for (const question of generateMany(
+        generateChordQuestion,
+        settings,
+        createSeededRandom(53),
+        200,
+      )) {
         for (const chordKey of settings.chords) {
           for (const midi of midisOf(buildChordComparisonNotes(question, chordKey))) {
             expect(midi).toBeGreaterThanOrEqual(C2)
