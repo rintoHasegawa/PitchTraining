@@ -1,6 +1,8 @@
 dist/
 dev-dist/
 coverage/
+reports/
+.stryker-tmp/
 package-lock.json
 # ドキュメントと Claude Code 用ファイルは markdown-style ルールで管理する
 *.md

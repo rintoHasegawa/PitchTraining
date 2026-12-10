@@ -14,6 +14,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:quiet": "vitest run --reporter=dot",
+    "test:mutation": "stryker run",
     "check": "npm run typecheck && npm run lint && npm run format:check && npm run test",
     "verify": "node scripts/verify/run.mjs"
   },
@@ -23,6 +24,8 @@
     "react-dom": "^19.3.1"
   },
   "devDependencies": {
+    "@stryker-mutator/core": "^10.1.1",
+    "@stryker-mutator/vitest-runner": "^10.1.1",
     "@testing-library/jest-dom": "^8.0.0",
     "@testing-library/react": "^16.3.3",
     "@testing-library/user-event": "^14.6.14",

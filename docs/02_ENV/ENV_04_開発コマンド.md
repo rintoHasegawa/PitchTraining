@@ -24,6 +24,19 @@
 
 - テストファイルは `src/**/*.test.ts`・`src/**/*.test.tsx` に置く
 
+## ミューテーションテスト (Mutation Testing)
+
+コードをわざと壊した版（ミュータント）を作り，テストがそれを検出できるかを調べる（Stryker）．テストの抜けを探すための計測用で，時間がかかるため `npm run check` と CI には含めない．対象は出題層（`src/quiz/`）だけ．
+
+| コマンド | 内容 |
+| --- | --- |
+| `npm run test:mutation` | 出題層の全ファイルを対象に実行する |
+| `npm run test:mutation -- --mutate "src/quiz/melody/generate.ts"` | 特定のファイルだけを対象に実行する |
+
+- 結果は端末の表（ファイルごとのスコアと，生き残ったミュータントの一覧）と `reports/mutation/mutation.html` に出力される
+- 設定は `stryker.config.mjs`．テストの実行には専用の Vitest 設定（`vitest.stryker.config.mjs`）を使う
+- 実行中は作業用の複製を `.stryker-tmp/` に作る（正常に終了すれば削除される．異常終了で残った場合は削除してよい．`reports/` とともに `.gitignore` の対象）
+
 ## 動作確認 (Verify)
 
 ヘッドレスブラウザ（WebKit・Chromium）でアプリを操作して確認する．Claude の `/verify` と `/implement` の Phase 1b が使う．仕様は `.claude/verify-profile.md` を参照する．
