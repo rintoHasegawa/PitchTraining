@@ -7,6 +7,7 @@ import type { AnswerRecord } from '../../../quiz/record.ts'
 import { addAnswer, deleteAllAnswers, loadAnswers } from '../../../storage/answers.ts'
 import { database, resetDatabaseForTest } from '../../../storage/database.ts'
 import { APP_SETTING_KEY, loadAppSettings } from '../../../storage/settings.ts'
+import { makeAnswerRecord } from '../../../test/answerRecord.ts'
 import { useStoredSetting } from '../../hooks/useStoredSetting.ts'
 import { AppSettingsScreen } from './AppSettingsScreen.tsx'
 
@@ -45,15 +46,7 @@ async function pressedLabel(groupName: string): Promise<string> {
 }
 
 function answer(answeredAt: number): AnswerRecord {
-  return {
-    answeredAt,
-    sessionId: 's1',
-    training: 'interval',
-    questionKey: 'P5',
-    answerKey: 'P5',
-    correct: true,
-    detail: {},
-  }
+  return makeAnswerRecord({ answeredAt })
 }
 
 beforeEach(async () => {

@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'vitest'
 import type { AnswerRecord } from '../record.ts'
+import { makeAnswerRecord } from '../../test/answerRecord.ts'
 import { calculateSessionResult } from './session.ts'
 
 function at(minute: number): number {
@@ -7,16 +8,7 @@ function at(minute: number): number {
 }
 
 function record(overrides: Partial<AnswerRecord> = {}): AnswerRecord {
-  return {
-    answeredAt: at(0),
-    sessionId: 's1',
-    training: 'interval',
-    questionKey: 'P5',
-    answerKey: 'P5',
-    correct: true,
-    detail: {},
-    ...overrides,
-  }
+  return makeAnswerRecord({ answeredAt: at(0), ...overrides })
 }
 
 describe('calculateSessionResult', () => {

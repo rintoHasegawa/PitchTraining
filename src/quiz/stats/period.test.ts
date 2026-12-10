@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'vitest'
 import type { AnswerRecord } from '../record.ts'
+import { makeAnswerRecord } from '../../test/answerRecord.ts'
 import {
   RECENT_DAYS,
   TREND_DAYS,
@@ -15,15 +16,7 @@ function local(year: number, month: number, day: number, hour = 0, minute = 0, m
 }
 
 function record(answeredAt: number, correct = true): AnswerRecord {
-  return {
-    answeredAt,
-    sessionId: 's1',
-    training: 'interval',
-    questionKey: 'P5',
-    answerKey: correct ? 'P5' : 'P4',
-    correct,
-    detail: {},
-  }
+  return makeAnswerRecord({ answeredAt, answerKey: correct ? 'P5' : 'P4', correct })
 }
 
 // 現在時刻: 2026 年 12 月 10 日 8:30（現地時刻）

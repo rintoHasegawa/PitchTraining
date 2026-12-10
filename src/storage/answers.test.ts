@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 
 import type { AnswerRecord } from '../quiz/record.ts'
+import { makeAnswerRecord } from '../test/answerRecord.ts'
 import { addAnswer, deleteAllAnswers, loadAnswers } from './answers.ts'
 import { database, resetDatabaseForTest } from './database.ts'
 import { StorageError } from './errors.ts'
@@ -14,16 +15,12 @@ afterEach(() => {
 })
 
 function makeRecord(overrides: Partial<AnswerRecord> = {}): AnswerRecord {
-  return {
+  return makeAnswerRecord({
     answeredAt: 1_700_000_000_000,
     sessionId: 'session-1',
-    training: 'interval',
-    questionKey: 'P5',
-    answerKey: 'P5',
-    correct: true,
     detail: { firstMidi: 60, direction: 'ascending' },
     ...overrides,
-  }
+  })
 }
 
 describe('addAnswer', () => {

@@ -1,18 +1,10 @@
 import { describe, expect, test } from 'vitest'
 import type { AnswerRecord } from '../record.ts'
+import { makeAnswerRecord } from '../../test/answerRecord.ts'
 import { calculateAccuracy, filterByTraining, toAccuracy } from './accuracy.ts'
 
 function record(overrides: Partial<AnswerRecord> = {}): AnswerRecord {
-  return {
-    answeredAt: new Date(2026, 11, 10, 12, 0).getTime(),
-    sessionId: 's1',
-    training: 'interval',
-    questionKey: 'P5',
-    answerKey: 'P5',
-    correct: true,
-    detail: {},
-    ...overrides,
-  }
+  return makeAnswerRecord({ answeredAt: new Date(2026, 11, 10, 12, 0).getTime(), ...overrides })
 }
 
 describe('calculateAccuracy', () => {

@@ -7,6 +7,7 @@ import { TRAININGS } from '../../../quiz/record.ts'
 import { addAnswer } from '../../../storage/answers.ts'
 import { resetDatabaseForTest } from '../../../storage/database.ts'
 import { saveSetting, trainingSettingKey } from '../../../storage/settings.ts'
+import { makeAnswerRecord } from '../../../test/answerRecord.ts'
 import { resetAudioMock, setAudioCanStart } from '../../../test/homePracticeAudioMock.ts'
 import type { SampleLoadStatus } from '../../hooks/useSampleLoader.ts'
 import { HomeScreen } from './HomeScreen.tsx'
@@ -47,16 +48,7 @@ function renderHome({
 }
 
 function answer(overrides: Partial<AnswerRecord>): AnswerRecord {
-  return {
-    answeredAt: NOW,
-    sessionId: 'session-1',
-    training: 'interval',
-    questionKey: 'P5',
-    answerKey: 'P5',
-    correct: true,
-    detail: {},
-    ...overrides,
-  }
+  return makeAnswerRecord({ answeredAt: NOW, sessionId: 'session-1', ...overrides })
 }
 
 /** 練習名のボタンを含むカード（li） */
