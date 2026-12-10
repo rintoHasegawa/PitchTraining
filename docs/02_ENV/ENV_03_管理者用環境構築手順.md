@@ -74,4 +74,5 @@ gh api -X POST repos/{owner}/{repo}/pages -f build_type=workflow
 | main ブランチの作成 | 実施済み（2026-12-10） |
 | セキュリティ設定 | 実施済み（2026-12-10） |
 | GitHub Pages の有効化 | 実施済み（2026-12-10） |
+| 立ち上げブランチの取り込み | 実施済み（2026-12-10．PR #1） |
 | iPhone への追加 | 未実施 |

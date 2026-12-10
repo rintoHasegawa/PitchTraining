@@ -49,7 +49,7 @@
 | ホスト | Windows ＋ WSL2（リポジトリは WSL2 側のファイルシステムに置く） |
 | コンテナ | Dev Containers（Docker Desktop または WSL2 上の Docker） |
 | エディタ | VS Code ＋ Dev Containers 拡張 |
-| コンテナの中身 | Node.js 24，git，gh，Python 3（Claude Code のフック用），Claude Code |
+| コンテナの中身 | Node.js 24，git，gh，Python 3（Claude Code のフック用），Claude Code，Playwright のブラウザ（WebKit・Chromium．動作確認用） |
 
 ## 公開・CI (Hosting & CI)
 
@@ -58,7 +58,10 @@
 | リポジトリ | GitHub | |
 | CI | GitHub Actions | PR ごとに lint・テスト・ビルドを実行する |
 | 公開先 | GitHub Pages | `main` へのマージで自動デプロイする．HTTPS で配信されるため PWA の要件を満たす |
+| 依存の更新 | Dependabot | 依存パッケージ（npm）・Dev Container の features・GitHub Actions の更新 PR を毎週自動で作る |
 
+- CI（`.github/workflows/ci.yml`）は PR に加えて `main` への push でも動き，`npm run check`（型チェック・lint・整形チェック・テスト）と `npm run build` を実行する
+- Dependabot の更新 PR（version updates．定義は `.github/dependabot.yml`）は，npm では minor・patch の更新を 1 件にまとめ，同時に開く PR を最大 5 件とする．Dev Container の features と GitHub Actions はそれぞれ 1 件にまとめる．コミットメッセージの接頭辞は `[update]`．脆弱性の検出（Dependabot alerts・security updates）はリポジトリ設定で有効にする別の仕組みである（[ENV_03_管理者用環境構築手順](ENV_03_管理者用環境構築手順.md)）
 - GitHub Pages を無料プランで使うには，リポジトリを public にする必要がある．private のままにしたい場合は公開先を Cloudflare Pages に変える（無料・private リポジトリ対応．アカウント作成が必要）
 - iPhone での確認は，公開先にデプロイしたものを開いて行う（Service Worker は HTTPS が必須で，開発用サーバーに iPhone から直接つなぐ構成は Dev Container では設定が複雑になるため）
 
