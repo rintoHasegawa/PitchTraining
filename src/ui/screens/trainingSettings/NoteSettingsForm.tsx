@@ -1,17 +1,10 @@
-import { PITCH_CLASSES, formatPitchClass, midiToNoteName } from '../../../quiz/music/note.ts'
+import { PITCH_CLASSES, formatPitchClass } from '../../../quiz/music/note.ts'
 import type { NoteNotation } from '../../../quiz/music/note.ts'
-import { NOTE_RANGES, RANGE_KEYS, RANGE_NAMES } from '../../../quiz/music/range.ts'
-import type { RangeKey } from '../../../quiz/music/range.ts'
+import { NOTE_RANGES, RANGE_KEYS } from '../../../quiz/music/range.ts'
 import { MIN_PITCH_CLASS_COUNT } from '../../../quiz/note/settings.ts'
 import type { NoteSettings } from '../../../quiz/note/settings.ts'
+import { BOOLEAN_OPTIONS, formatRangeLabel } from './fieldOptions.ts'
 import { CheckboxField, ChoiceField, SettingsFieldList } from './SettingsFields.tsx'
-
-const REFERENCE_OPTIONS = [true, false] as const
-
-function rangeLabel(range: RangeKey): string {
-  const { lowMidi, highMidi } = NOTE_RANGES[range]
-  return `${RANGE_NAMES[range]}（${midiToNoteName(lowMidi)}〜${midiToNoteName(highMidi)}）`
-}
 
 type NoteSettingsFormProps = {
   readonly settings: NoteSettings
@@ -38,7 +31,7 @@ export function NoteSettingsForm({
       />
       <ChoiceField
         legend="基準音"
-        options={REFERENCE_OPTIONS}
+        options={BOOLEAN_OPTIONS}
         value={settings.hasReference}
         optionLabel={(hasReference) => (hasReference ? 'あり' : 'なし')}
         onChange={(hasReference) => onChange({ ...settings, hasReference })}
@@ -47,7 +40,7 @@ export function NoteSettingsForm({
         legend="音域"
         options={RANGE_KEYS}
         value={settings.range}
-        optionLabel={rangeLabel}
+        optionLabel={(range) => formatRangeLabel(NOTE_RANGES, range)}
         onChange={(range) => onChange({ ...settings, range })}
       />
     </SettingsFieldList>

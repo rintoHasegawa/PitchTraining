@@ -38,7 +38,8 @@ export type ChordSettings = {
 
 /** 出題する和音の最小数（SPEC_02「和音の種類」: 2 つ以上） */
 export const MIN_CHORD_COUNT = 2
-const MIN_DIRECTION_COUNT = 1
+/** 鳴らし方の最小数（SPEC_02「和音の種類」: 1 つ以上．複数選択可） */
+export const MIN_DIRECTION_COUNT = 1
 
 export const DEFAULT_CHORD_SETTINGS: ChordSettings = {
   chords: ['maj', 'min', 'dim', 'aug'],

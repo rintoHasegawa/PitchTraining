@@ -28,7 +28,8 @@ export type IntervalSettings = {
 
 /** 出題する音程の最小数（SPEC_02「音程」: 2 つ以上） */
 export const MIN_INTERVAL_COUNT = 2
-const MIN_DIRECTION_COUNT = 1
+/** 鳴らし方の最小数（1 つ以上） */
+export const MIN_DIRECTION_COUNT = 1
 
 export const DEFAULT_INTERVAL_SETTINGS: IntervalSettings = {
   intervals: ['M2', 'M3', 'P4', 'P5', 'P8'],
