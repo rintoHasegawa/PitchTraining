@@ -17,6 +17,9 @@ type AudioMockState = {
   isRunning: boolean
   /** startAudio を呼んだときに開始できるか */
   canStart: boolean
+  /** startAudio を待たせるか（finishAudioStart で完了させる） */
+  isStartHeld: boolean
+  pendingStarts: (() => void)[]
   isSamplesLoaded: boolean
   /** loadSamples の結果（pending は finishSampleLoading / failSampleLoading で決める） */
   loadMode: LoadMode
@@ -28,6 +31,8 @@ type AudioMockState = {
 const state: AudioMockState = {
   isRunning: true,
   canStart: true,
+  isStartHeld: false,
+  pendingStarts: [],
   isSamplesLoaded: true,
   loadMode: 'succeed',
   played: [],
@@ -38,6 +43,8 @@ const state: AudioMockState = {
 export function resetAudioMock(): void {
   state.isRunning = true
   state.canStart = true
+  state.isStartHeld = false
+  state.pendingStarts = []
   state.isSamplesLoaded = true
   state.loadMode = 'succeed'
   state.played = []
@@ -50,6 +57,18 @@ export function setAudioRunning(isRunning: boolean): void {
 
 export function setAudioCanStart(canStart: boolean): void {
   state.canStart = canStart
+}
+
+/** 次からの startAudio を待たせる（iOS で音声の再開に時間がかかる状況．finishAudioStart で完了させる） */
+export function holdAudioStart(): void {
+  state.isStartHeld = true
+}
+
+/** 待たせている startAudio を成功させる */
+export function finishAudioStart(): void {
+  state.isStartHeld = false
+  state.isRunning = true
+  for (const resolve of state.pendingStarts.splice(0)) resolve()
 }
 
 /** 音源を未読み込みにし，次の loadSamples の結果を決める */
@@ -109,6 +128,11 @@ export function isAudioRunning(): boolean {
 export function startAudio(): Promise<void> {
   if (!state.canStart) {
     return Promise.reject(new AudioStartError('音声を開始できませんでした'))
+  }
+  if (state.isStartHeld) {
+    return new Promise((resolve) => {
+      state.pendingStarts.push(resolve)
+    })
   }
   state.isRunning = true
   return Promise.resolve()
