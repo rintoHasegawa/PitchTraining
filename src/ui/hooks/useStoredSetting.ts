@@ -1,6 +1,23 @@
 import { useEffect, useState } from 'react'
 
-import { deleteSetting, loadSetting, saveSetting } from '../../storage/settings.ts'
+import { validateAppSettings } from '../../quiz/appSettings.ts'
+import type { AppSettings } from '../../quiz/appSettings.ts'
+import { validateChordSettings } from '../../quiz/chord/settings.ts'
+import type { ChordSettings } from '../../quiz/chord/settings.ts'
+import { validateIntervalSettings } from '../../quiz/interval/settings.ts'
+import type { IntervalSettings } from '../../quiz/interval/settings.ts'
+import { validateMelodySettings } from '../../quiz/melody/settings.ts'
+import type { MelodySettings } from '../../quiz/melody/settings.ts'
+import { validateNoteSettings } from '../../quiz/note/settings.ts'
+import type { NoteSettings } from '../../quiz/note/settings.ts'
+import type { Training } from '../../quiz/record.ts'
+import {
+  APP_SETTING_KEY,
+  deleteSetting,
+  loadSetting,
+  saveSetting,
+  trainingSettingKey,
+} from '../../storage/settings.ts'
 import type { SettingKey } from '../../storage/settings.ts'
 
 /**
@@ -26,6 +43,38 @@ export async function loadSettingOrDefault<T>(
     console.error('設定を読み込めませんでした', error)
     return validate(undefined)
   }
+}
+
+export function loadAppSettingsOrDefault(): Promise<AppSettings> {
+  return loadSettingOrDefault(APP_SETTING_KEY, validateAppSettings)
+}
+
+/** 練習の種類ごとの設定の型 */
+export type TrainingSettings = {
+  readonly interval: IntervalSettings
+  readonly note: NoteSettings
+  readonly chord: ChordSettings
+  readonly melody: MelodySettings
+}
+
+/**
+ * 練習の種類ごとの設定の検証．練習を足すときはここに足す
+ * （設定のキーと検証の組み合わせを，使う側で取り違えないように 1 か所で対応させる）
+ */
+const TRAINING_SETTINGS_VALIDATORS: {
+  readonly [K in Training]: (value: unknown) => TrainingSettings[K]
+} = {
+  interval: validateIntervalSettings,
+  note: validateNoteSettings,
+  chord: validateChordSettings,
+  melody: validateMelodySettings,
+}
+
+/** 練習の設定を読む（読み込みに失敗したときは初期値） */
+export function loadTrainingSettingsOrDefault<K extends Training>(
+  training: K,
+): Promise<TrainingSettings[K]> {
+  return loadSettingOrDefault(trainingSettingKey(training), TRAINING_SETTINGS_VALIDATORS[training])
 }
 
 export type StoredSetting<T> = {
@@ -80,4 +129,11 @@ export function useStoredSetting<T>(
   }
 
   return { value, hasSaveError, change, reset }
+}
+
+/** 練習の設定画面用: 練習の設定を読み込み，変更をその場で保存する */
+export function useStoredTrainingSetting<K extends Training>(
+  training: K,
+): StoredSetting<TrainingSettings[K]> {
+  return useStoredSetting(trainingSettingKey(training), TRAINING_SETTINGS_VALIDATORS[training])
 }
