@@ -84,8 +84,44 @@ export default async function scenario({
     await expect(page.getByRole('heading', { name: 'PitchTraining' })).toBeVisible()
   }
   const cardOf = (name) => page.locator('li').filter({ has: btn(name) })
+  const byWhen = (log) => [...log].sort((x, y) => x.when - y.when)
+  // 正解時の自動送り: 回答直後に鳴らし直した問題の音（questionSec 秒）が鳴り終わってから 1 秒後に次の問題が鳴る
+  // t0 は回答のクリック直前の時刻．回答直後の再生ログを読み終えてから呼ぶ
+  async function waitAutoAdvance(t0, questionSec, n, label) {
+    const delayMs = questionSec * 1000 + 1000
+    await clearAudioLog()
+    const early = t0 + delayMs - 500 - Date.now()
+    if (early > 0) await page.waitForTimeout(early)
+    expect((await audioLog()).length, '自動送りが「問題の長さ＋1 秒」より早い').toBe(0)
+    await expect(page.getByText('○ 正解')).toBeVisible()
+    await expect
+      .poll(async () => (await audioLog()).length, { timeout: delayMs + 3000 })
+      .toBeGreaterThanOrEqual(n)
+    const elapsed = Date.now() - t0
+    note(`${label}-autoadvance`, { elapsedMs: elapsed, expectedMs: delayMs })
+    expect(elapsed).toBeGreaterThanOrEqual(delayMs)
+    expect(elapsed).toBeLessThan(delayMs + 1500)
+    await page.waitForTimeout(300)
+    const log = await audioLog()
+    expect(log.length).toBe(n)
+    await expect(page.getByText('○ 正解')).toBeHidden()
+    return byWhen(log)
+  }
 
   // ---------- ホーム ----------
+  // 作られた AudioContext を記録する（中断からの作り直しの確認用．インスタンスは本物のまま）
+  await context.addInitScript(() => {
+    window.__ctxs = []
+    if (!window.AudioContext) return
+    window.AudioContext = new Proxy(window.AudioContext, {
+      construct(target, args, newTarget) {
+        const c = Reflect.construct(target, args, newTarget)
+        window.__ctxs.push(c)
+        return c
+      },
+    })
+  })
+
   await check(
     'ホーム: 見出し・4 枚のカード・今日の回答数 0 問・成績/設定ボタンが出る',
     async () => {
@@ -140,7 +176,7 @@ export default async function scenario({
         '完全 5 度',
         '完全 8 度',
       ])
-      // 正解を押す → ○ 正解 → 1 秒後に次の問題が鳴る
+      // 正解を押す → ○ 正解 → 問題の 2 音が鳴り直す → 鳴り終わり（2 秒）＋1 秒後に次の問題が鳴る
       const answer = INTERVAL_BY_SEMI[b - a]
       await clearAudioLog()
       const t0 = Date.now()
@@ -149,34 +185,45 @@ export default async function scenario({
       await expect(page.getByText(`正解: ${answer}`)).toBeVisible()
       await expect(page.getByText('正解 1 / 1')).toBeVisible()
       await screenshot('interval-correct')
-      const next = await waitLog(2, 4000)
-      const elapsed = Date.now() - t0
-      note('interval-autoadvance', { elapsedMs: elapsed, midis: next.map(midiOf) })
-      expect(elapsed).toBeGreaterThan(800)
-      await expect(page.getByText('○ 正解')).toBeHidden()
+      const replay = await waitLog(2)
+      note('interval-replay-correct', {
+        midis: replay.map(midiOf),
+        whens: replay.map((e) => e.when),
+      })
+      expect(replay.map(midiOf)).toEqual([a, b])
+      expect(replay[1].when - replay[0].when).toBeCloseTo(1.0, 2)
+      const next = await waitAutoAdvance(t0, 2.0, 2, 'interval')
       const [c, d] = next.map(midiOf)
       // 同じ問題を続けない（同じ音程で同じ低い音）
       expect(!(d - c === b - a && c === a)).toBe(true)
     },
   )
 
-  await check('音程: 誤答すると × 不正解と正解名が出て，自動で次へ進まない', async () => {
-    const log = (await audioLog()).slice().sort((x, y) => x.when - y.when)
-    const [a, b] = log.map(midiOf)
-    const correct = INTERVAL_BY_SEMI[b - a]
-    const wrong = ['長 2 度', '長 3 度', '完全 4 度', '完全 5 度', '完全 8 度'].find(
-      (x) => x !== correct,
-    )
-    intervalWrong = { correct, wrong, a, b }
-    await clearAudioLog()
-    await btn(wrong).click()
-    await expect(page.getByText('× 不正解')).toBeVisible()
-    await expect(page.getByText(`正解: ${correct}`)).toBeVisible()
-    await expect(page.getByText('正解 1 / 2')).toBeVisible()
-    await page.waitForTimeout(1500)
-    expect((await audioLog()).length).toBe(0)
-    await expect(btn('次へ')).toBeVisible()
-  })
+  await check(
+    '音程: 誤答すると × 不正解と正解名が出て，問題の音が鳴り直し，自動で次へ進まない',
+    async () => {
+      const log = (await audioLog()).slice().sort((x, y) => x.when - y.when)
+      const [a, b] = log.map(midiOf)
+      const correct = INTERVAL_BY_SEMI[b - a]
+      const wrong = ['長 2 度', '長 3 度', '完全 4 度', '完全 5 度', '完全 8 度'].find(
+        (x) => x !== correct,
+      )
+      intervalWrong = { correct, wrong, a, b }
+      await clearAudioLog()
+      await btn(wrong).click()
+      await expect(page.getByText('× 不正解')).toBeVisible()
+      await expect(page.getByText(`正解: ${correct}`)).toBeVisible()
+      await expect(page.getByText('正解 1 / 2')).toBeVisible()
+      // 不正解でも問題の 2 音が鳴り直す
+      const replay = await waitLog(2)
+      expect(replay.map(midiOf)).toEqual([a, b])
+      // 正解時の自動送りの時間（3 秒）を過ぎても次へ進まない
+      await page.waitForTimeout(3500)
+      expect((await audioLog()).length).toBe(2)
+      await expect(page.getByText('× 不正解')).toBeVisible()
+      await expect(btn('次へ')).toBeVisible()
+    },
+  )
 
   await check(
     '音程: 回答後に選択肢をタップすると同じ 1 音目からその音程が鳴り，成績は変わらない',
@@ -226,7 +273,7 @@ export default async function scenario({
   // ---------- 単音 ----------
   let noteQ = null
   await check(
-    '単音: 基準音 C4 → 0.5 秒空けて白鍵の音（C4〜B4）が鳴る．正解すると ○ 正解',
+    '単音: 基準音 C4 → 0.5 秒空けて白鍵の音（C4〜B4）が鳴る．正解すると ○ 正解・鳴り直し・3.5 秒後に次へ',
     async () => {
       await startTraining('単音')
       const log = await waitLog(2)
@@ -241,10 +288,15 @@ export default async function scenario({
       note('note-options', { options })
       expect(options.slice(0, 7)).toEqual(['ド', 'レ', 'ミ', 'ファ', 'ソ', 'ラ', 'シ'])
       await clearAudioLog()
+      const t0 = Date.now()
       await btn(SOLFEGE[q % 12]).click()
       await expect(page.getByText('○ 正解')).toBeVisible()
       await expect(page.getByText(`正解: ${SOLFEGE[q % 12]}`)).toBeVisible()
-      await waitLog(2, 4000)
+      const replay = await waitLog(2)
+      expect(replay.map(midiOf)).toEqual([60, q])
+      expect(replay[1].when - replay[0].when).toBeCloseTo(1.5, 2)
+      // 基準音あり: 問題の長さ 2.5 秒 ＋ 1 秒
+      await waitAutoAdvance(t0, 2.5, 2, 'note')
     },
   )
 
@@ -255,8 +307,11 @@ export default async function scenario({
       const q = midiOf(log[1])
       const wrongPc = q % 12 === 0 ? 2 : 0
       noteQ = { q, wrong: SOLFEGE[wrongPc], correct: SOLFEGE[q % 12] }
+      await clearAudioLog()
       await btn(noteQ.wrong).click()
       await expect(page.getByText('× 不正解')).toBeVisible()
+      const replay = await waitLog(2)
+      expect(replay.map(midiOf)).toEqual([60, q])
       await clearAudioLog()
       await btn('シ').click()
       const cmp = await waitLog(1)
@@ -286,9 +341,13 @@ export default async function scenario({
       const options = await page.locator('section').last().getByRole('button').allInnerTexts()
       note('chord-options', { options })
       await clearAudioLog()
+      const t0 = Date.now()
       await btn(CHORD_BY_SHAPE[shape]).click()
       await expect(page.getByText('○ 正解')).toBeVisible()
-      await waitLog(3, 4000)
+      const replay = await waitLog(3)
+      expect(replay.map(midiOf).sort((x, y) => x - y)).toEqual(ms)
+      expect(new Set(replay.map((e) => e.when)).size).toBe(1)
+      await waitAutoAdvance(t0, 2.0, 3, 'chord')
     },
   )
 
@@ -300,8 +359,11 @@ export default async function scenario({
       const shape = `${ms[1] - ms[0]},${ms[2] - ms[0]}`
       const correct = CHORD_BY_SHAPE[shape]
       const wrong = shape === '4,7' ? 'マイナー（m）' : 'メジャー（M）'
+      await clearAudioLog()
       await btn(wrong).click()
       await expect(page.getByText('× 不正解')).toBeVisible()
+      const replay = (await waitLog(3)).map(midiOf).sort((x, y) => x - y)
+      expect(replay).toEqual(ms)
       await expect(page.getByText(`正解: ${correct}`)).toBeVisible()
       await clearAudioLog()
       await btn('オーギュメント（aug）').click()
@@ -342,13 +404,18 @@ export default async function scenario({
       await btn(melodyLabel(ms[1])).click()
       await expect(btn('1 つ消す')).toBeEnabled()
       await clearAudioLog()
+      const t0 = Date.now()
       await btn(melodyLabel(ms[2])).click()
       await expect(page.getByText('○ 正解')).toBeVisible()
       await expect(
         page.getByText(`正解: ${ms.map((m) => melodyLabel(m)).join('・')}`),
       ).toBeVisible()
       await screenshot('melody-correct')
-      await waitLog(3, 4000)
+      const replay = await waitLog(3)
+      expect(replay.map(midiOf)).toEqual(ms)
+      expect(replay[1].when - replay[0].when).toBeCloseTo(0.6, 2)
+      // 3 音 × 0.6 秒 ＋ 1 秒
+      await waitAutoAdvance(t0, 1.8, 3, 'melody')
     },
   )
 
@@ -368,8 +435,11 @@ export default async function scenario({
       await expect(slots.nth(1)).toHaveText('？')
       await btn('1 つ消す').isDisabled()
       await btn(melodyLabel(wrongMidi)).click()
+      await clearAudioLog()
       await btn(melodyLabel(ms[2])).click()
       await expect(page.getByText('× 不正解')).toBeVisible()
+      const replay = await waitLog(3)
+      expect(replay.map(midiOf)).toEqual(ms)
       await expect(slots.nth(0)).toHaveText(`○ ${melodyLabel(ms[0])}`)
       await expect(slots.nth(1)).toHaveText(`× ${melodyLabel(wrongMidi)}`)
       await expect(slots.nth(2)).toHaveText(`○ ${melodyLabel(ms[2])}`)
@@ -573,7 +643,7 @@ export default async function scenario({
   )
 
   await check(
-    'アプリの設定: 自動で次へをオフにすると正解しても次に進まない（CDE 表記で回答）',
+    'アプリの設定: 自動で次へをオフにすると正解しても（鳴り直しの後も）次に進まない（CDE 表記で回答）',
     async () => {
       await btn('設定').click()
       await btn('オフ').click()
@@ -587,8 +657,11 @@ export default async function scenario({
       await btn(LETTER[q % 12]).click()
       await expect(page.getByText('○ 正解')).toBeVisible()
       await expect(page.getByText(`正解: ${LETTER[q % 12]}`)).toBeVisible()
-      await page.waitForTimeout(1800)
-      expect((await audioLog()).length).toBe(0)
+      const replay = await waitLog(1)
+      expect(midiOf(replay[0])).toBe(q)
+      // 自動送りが有効なら 2 秒（1 秒＋1 秒）で進むところ，3 秒待っても進まない
+      await page.waitForTimeout(3000)
+      expect((await audioLog()).length).toBe(1)
       await expect(page.getByText('○ 正解')).toBeVisible()
       await btn('終了').click()
       await expect(page.getByRole('heading', { name: '単音の結果' })).toBeVisible()
@@ -633,6 +706,153 @@ export default async function scenario({
         await expect(page.getByText('まだ記録がありません')).toBeVisible()
       }
       await btn('戻る').click()
+      await goHome()
+    },
+  )
+
+  // ---------- 画面のロック・アプリの切り替え後の音声の作り直し ----------
+  // visibilityState を hidden に差し替えて visibilitychange を発火し，visible に戻す
+  async function simulateHidden() {
+    await page.evaluate(() => {
+      Object.defineProperty(document, 'visibilityState', {
+        configurable: true,
+        get: () => 'hidden',
+      })
+      Object.defineProperty(document, 'hidden', { configurable: true, get: () => true })
+      document.dispatchEvent(new Event('visibilitychange'))
+      delete document.visibilityState
+      delete document.hidden
+      document.dispatchEvent(new Event('visibilitychange'))
+    })
+    expect(await page.evaluate(() => document.visibilityState)).toBe('visible')
+  }
+  const ctxInfo = () =>
+    page.evaluate(() => ({
+      created: window.__ctxs.length,
+      states: window.__ctxs.map((c) => c.state),
+    }))
+  const notice = () => btn('タップして音を有効にする')
+  let interrupted = null
+
+  await check(
+    '中断: 練習中に hidden → visible の後「もう一度聴く」を押すと「タップして音を有効にする」が出て，音は鳴らない',
+    async () => {
+      // 設定は自動で次へオフ・CDE・単音は基準音なし
+      await startTraining('単音')
+      const log = await waitLog(1)
+      const q = midiOf(log[0])
+      interrupted = { q, before: await ctxInfo(), questionWhen: log[0].when }
+      await simulateHidden()
+      await clearAudioLog()
+      await btn('もう一度聴く').click()
+      await expect(notice()).toBeVisible()
+      await expect(page.getByText('音を再生できませんでした')).toBeVisible()
+      await page.waitForTimeout(300)
+      expect((await audioLog()).length).toBe(0)
+    },
+  )
+
+  await check(
+    '中断: 「タップして音を有効にする」を押すと AudioContext が作り直され，問題の音が再生ログに記録される',
+    async () => {
+      await clearAudioLog()
+      await notice().click()
+      const log = await waitLog(1)
+      expect(midiOf(log[0])).toBe(interrupted.q)
+      await expect(notice()).toBeHidden()
+      const after = await ctxInfo()
+      note('interrupt-ctx', { before: interrupted.before, after, replayWhen: log[0].when })
+      expect(after.created).toBe(interrupted.before.created + 1)
+      expect(after.states.at(-1)).toBe('running')
+      await expect.poll(async () => (await ctxInfo()).states.at(-2)).toBe('closed')
+      // もう一度聴くも，案内なしで鳴る
+      await clearAudioLog()
+      await btn('もう一度聴く').click()
+      const again = await waitLog(1)
+      expect(midiOf(again[0])).toBe(interrupted.q)
+      await expect(notice()).toBeHidden()
+    },
+  )
+
+  await check(
+    '中断: 中断後に回答すると記録・正誤表示はされ，案内が出る．案内を押すと問題の音が鳴る',
+    async () => {
+      await simulateHidden()
+      await clearAudioLog()
+      await btn(LETTER[interrupted.q % 12]).click()
+      await expect(page.getByText('○ 正解')).toBeVisible()
+      await expect(notice()).toBeVisible()
+      await page.waitForTimeout(300)
+      expect((await audioLog()).length).toBe(0)
+      await notice().click()
+      const log = await waitLog(1)
+      expect(midiOf(log[0])).toBe(interrupted.q)
+      await btn('終了').click()
+      await expect(page.getByRole('heading', { name: '単音の結果' })).toBeVisible()
+      await expect(page.locator('dl')).toContainText('1 問')
+    },
+  )
+
+  await check('中断: 結果画面で中断 →「もう一度」で案内なしに音が鳴る', async () => {
+    await simulateHidden()
+    await clearAudioLog()
+    const before = await ctxInfo()
+    await btn('もう一度').click()
+    await expect(btn('もう一度聴く')).toBeVisible()
+    await waitLog(1)
+    await expect(notice()).toBeHidden()
+    expect((await ctxInfo()).created).toBe(before.created + 1)
+    await btn('終了').click()
+    await goHome()
+  })
+
+  await check(
+    '中断: ホームで中断 → カードから開始すると案内なしに音が鳴る（2 回続けて中断しても）',
+    async () => {
+      await simulateHidden()
+      await simulateHidden()
+      const before = await ctxInfo()
+      await startTraining('和音')
+      const log = await waitLog(3)
+      expect(log.every((e) => e.sample)).toBe(true)
+      await expect(notice()).toBeHidden()
+      const after = await ctxInfo()
+      note('interrupt-home-ctx', { before, after })
+      expect(after.created).toBe(before.created + 1)
+      await btn('終了').click()
+      await goHome()
+    },
+  )
+
+  await check('中断: 中断していなければ AudioContext は作り直されない', async () => {
+    const before = await ctxInfo()
+    await startTraining('和音')
+    await waitLog(3)
+    await btn('終了').click()
+    await goHome()
+    expect((await ctxInfo()).created).toBe(before.created)
+  })
+
+  await check(
+    "中断: AudioContext が 'interrupted' になった（statechange）後も，案内 → タップで鳴る",
+    async () => {
+      await startTraining('単音')
+      const log = await waitLog(1)
+      const q = midiOf(log[0])
+      await page.evaluate(() => {
+        const c = window.__ctxs.at(-1)
+        Object.defineProperty(c, 'state', { configurable: true, get: () => 'interrupted' })
+        c.dispatchEvent(new Event('statechange'))
+        delete c.state
+      })
+      await clearAudioLog()
+      await btn('もう一度聴く').click()
+      await expect(notice()).toBeVisible()
+      await notice().click()
+      const replay = await waitLog(1)
+      expect(midiOf(replay[0])).toBe(q)
+      await expect(notice()).toBeHidden()
+      await btn('終了').click()
       await goHome()
     },
   )
