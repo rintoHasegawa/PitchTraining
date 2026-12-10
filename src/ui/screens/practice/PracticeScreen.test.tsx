@@ -10,23 +10,13 @@ import {
   playedNotes,
   resetAudioMock,
 } from '../../../test/homePracticeAudioMock.ts'
+import { playedNoteName, wrongNameFor } from '../../../test/solfegeName.ts'
 import { createChordPractice } from './chordPractice.ts'
 import { createNotePractice } from './notePractice.ts'
 import { PracticeScreen } from './PracticeScreen.tsx'
 
 // jsdom には Web Audio API が無いため，音層だけを差し替える（鳴らした音を記録する）
 vi.mock('../../../audio/player.ts', () => import('../../../test/homePracticeAudioMock.ts'))
-
-const SOLFEGE_BY_SEMITONE: Readonly<Record<number, string>> = {
-  0: 'ド',
-  2: 'レ',
-  4: 'ミ',
-  5: 'ファ',
-  7: 'ソ',
-  9: 'ラ',
-  11: 'シ',
-}
-const WHITE_KEY_NAMES = ['ド', 'レ', 'ミ', 'ファ', 'ソ', 'ラ', 'シ']
 
 // 基準音なしにして，鳴った音が問題の音だけになるようにする
 const WHITE_KEY_SETTINGS: NoteSettings = {
@@ -63,19 +53,23 @@ function renderPractice({
   return { onAnswered, onExit }
 }
 
-/** 問題として鳴った音（最後に鳴った音）の音名 */
-function playedNoteName(notes: readonly { readonly midi: number }[] | undefined): string {
-  const midi = notes?.at(-1)?.midi
-  if (midi === undefined) throw new Error('音が鳴っていません')
-  const name = SOLFEGE_BY_SEMITONE[midi % 12]
-  if (name === undefined) throw new Error(`白鍵以外の音です: ${midi}`)
-  return name
+type User = ReturnType<typeof userEvent.setup>
+
+/** 出題中の問題に正解の選択肢で答える（問題の音が最後に鳴った状態で呼ぶ）．押した正解の名前を返す */
+async function answerCorrectly(user: User): Promise<string> {
+  const correctName = playedNoteName(lastPlayedNotes())
+  await user.click(screen.getByRole('button', { name: correctName }))
+  return correctName
 }
 
-function wrongNameFor(correctName: string): string {
-  const wrong = WHITE_KEY_NAMES.find((name) => name !== correctName)
-  if (wrong === undefined) throw new Error('誤答の候補がありません')
-  return wrong
+/** 出題中の問題に誤答の選択肢で答える（問題の音が最後に鳴った状態で呼ぶ）．正解の名前と押した誤答の名前を返す */
+async function answerWrongly(
+  user: User,
+): Promise<{ readonly correctName: string; readonly wrongName: string }> {
+  const correctName = playedNoteName(lastPlayedNotes())
+  const wrongName = wrongNameFor(correctName)
+  await user.click(screen.getByRole('button', { name: wrongName }))
+  return { correctName, wrongName }
 }
 
 /** 選択肢のボタンの名前（画面に並んだ順） */
@@ -106,6 +100,7 @@ beforeEach(() => {
 afterEach(() => {
   vi.useRealTimers()
   vi.unstubAllGlobals()
+  vi.restoreAllMocks()
 })
 
 describe('PracticeScreen', () => {
@@ -189,8 +184,7 @@ describe('PracticeScreen', () => {
     test('正解を選ぶと「○ 正解」と正解の名前を表示し，正答数が増える', async () => {
       const user = userEvent.setup()
       renderPractice({ isAutoAdvance: false })
-      const correctName = playedNoteName(playedNotes()[0])
-      await user.click(screen.getByRole('button', { name: correctName }))
+      const correctName = await answerCorrectly(user)
       expect(screen.getByRole('status')).toHaveTextContent('○ 正解')
       expect(screen.getByRole('status')).toHaveTextContent(`正解: ${correctName}`)
       expect(screen.getByText('正解 1 / 1')).toBeInTheDocument()
@@ -199,8 +193,7 @@ describe('PracticeScreen', () => {
     test('誤答を選ぶと「× 不正解」と正解の名前を表示し，回答数だけが増える', async () => {
       const user = userEvent.setup()
       renderPractice()
-      const correctName = playedNoteName(playedNotes()[0])
-      await user.click(screen.getByRole('button', { name: wrongNameFor(correctName) }))
+      const { correctName } = await answerWrongly(user)
       expect(screen.getByRole('status')).toHaveTextContent('× 不正解')
       expect(screen.getByRole('status')).toHaveTextContent(`正解: ${correctName}`)
       expect(screen.getByText('正解 0 / 1')).toBeInTheDocument()
@@ -209,17 +202,14 @@ describe('PracticeScreen', () => {
     test('回答すると「次へ」が表示される', async () => {
       const user = userEvent.setup()
       renderPractice()
-      const correctName = playedNoteName(playedNotes()[0])
-      await user.click(screen.getByRole('button', { name: wrongNameFor(correctName) }))
+      await answerWrongly(user)
       expect(screen.getByRole('button', { name: '次へ' })).toBeInTheDocument()
     })
 
     test('回答した結果を 1 問につき 1 回だけ記録に渡す', async () => {
       const user = userEvent.setup()
       const { onAnswered } = renderPractice()
-      const correctName = playedNoteName(playedNotes()[0])
-      const wrongName = wrongNameFor(correctName)
-      await user.click(screen.getByRole('button', { name: wrongName }))
+      const { correctName } = await answerWrongly(user)
       // 回答後のタップは聴き比べなので記録しない
       await user.click(screen.getByRole('button', { name: correctName }))
       expect(onAnswered).toHaveBeenCalledTimes(1)
@@ -231,9 +221,7 @@ describe('PracticeScreen', () => {
     test('回答後に選択肢をタップすると，その音が鳴る', async () => {
       const user = userEvent.setup()
       renderPractice()
-      const correctName = playedNoteName(playedNotes()[0])
-      const wrongName = wrongNameFor(correctName)
-      await user.click(screen.getByRole('button', { name: wrongName }))
+      const { wrongName } = await answerWrongly(user)
       const countBefore = playedNotes().length
       await user.click(screen.getByRole('button', { name: wrongName }))
       expect(playedNotes()).toHaveLength(countBefore + 1)
@@ -244,8 +232,7 @@ describe('PracticeScreen', () => {
       const user = userEvent.setup()
       renderPractice()
       const questionMidi = playedNotes()[0].at(-1)?.midi ?? 0
-      const correctName = playedNoteName(playedNotes()[0])
-      await user.click(screen.getByRole('button', { name: wrongNameFor(correctName) }))
+      await answerWrongly(user)
       await user.click(screen.getByRole('button', { name: 'シ' }))
       const comparisonMidi = lastPlayedNotes()?.at(-1)?.midi ?? 0
       expect(Math.floor(comparisonMidi / 12)).toBe(Math.floor(questionMidi / 12))
@@ -254,8 +241,7 @@ describe('PracticeScreen', () => {
     test('回答後のタップでは回答・正誤・正答数が変わらない', async () => {
       const user = userEvent.setup()
       renderPractice()
-      const correctName = playedNoteName(playedNotes()[0])
-      await user.click(screen.getByRole('button', { name: wrongNameFor(correctName) }))
+      const { correctName } = await answerWrongly(user)
       await user.click(screen.getByRole('button', { name: correctName }))
       expect(screen.getByRole('status')).toHaveTextContent('× 不正解')
       expect(screen.getByText('正解 0 / 1')).toBeInTheDocument()
@@ -266,8 +252,7 @@ describe('PracticeScreen', () => {
     test('「次へ」で次の問題の音が鳴り，正誤の表示が消える', async () => {
       const user = userEvent.setup()
       renderPractice()
-      const correctName = playedNoteName(playedNotes()[0])
-      await user.click(screen.getByRole('button', { name: wrongNameFor(correctName) }))
+      await answerWrongly(user)
       const countBefore = playedNotes().length
       await user.click(screen.getByRole('button', { name: '次へ' }))
       expect(playedNotes()).toHaveLength(countBefore + 1)
@@ -278,10 +263,9 @@ describe('PracticeScreen', () => {
     test('次の問題に進んでも正答数・回答数は引き継ぐ', async () => {
       const user = userEvent.setup()
       renderPractice({ isAutoAdvance: false })
-      await user.click(screen.getByRole('button', { name: playedNoteName(lastPlayedNotes()) }))
+      await answerCorrectly(user)
       await user.click(screen.getByRole('button', { name: '次へ' }))
-      const correctName = playedNoteName(lastPlayedNotes())
-      await user.click(screen.getByRole('button', { name: wrongNameFor(correctName) }))
+      await answerWrongly(user)
       expect(screen.getByText('正解 1 / 2')).toBeInTheDocument()
     })
 
@@ -302,7 +286,7 @@ describe('PracticeScreen', () => {
       const user = userEvent.setup()
       renderPractice()
       const questionNotes = lastPlayedNotes()
-      await user.click(screen.getByRole('button', { name: playedNoteName(questionNotes) }))
+      await answerCorrectly(user)
       expect(playedNotes()).toHaveLength(2)
       expect(lastPlayedNotes()).toEqual(questionNotes)
     })
@@ -311,9 +295,7 @@ describe('PracticeScreen', () => {
       const user = userEvent.setup()
       renderPractice()
       const questionNotes = lastPlayedNotes()
-      await user.click(
-        screen.getByRole('button', { name: wrongNameFor(playedNoteName(questionNotes)) }),
-      )
+      await answerWrongly(user)
       expect(playedNotes()).toHaveLength(2)
       expect(lastPlayedNotes()).toEqual(questionNotes)
     })
@@ -326,7 +308,7 @@ describe('PracticeScreen', () => {
       const questionNotes = lastPlayedNotes() ?? []
       const delayMs =
         Math.max(...questionNotes.map((note) => note.startSec + note.durationSec)) * 1000 + 1000
-      await user.click(screen.getByRole('button', { name: playedNoteName(questionNotes) }))
+      await answerCorrectly(user)
       const countAfterAnswer = playedNotes().length
 
       act(() => {
@@ -346,8 +328,7 @@ describe('PracticeScreen', () => {
     test('不正解のときは自動で進まない', async () => {
       const user = setupWithFakeTimers()
       renderPractice({ isAutoAdvance: true })
-      const correctName = playedNoteName(lastPlayedNotes())
-      await user.click(screen.getByRole('button', { name: wrongNameFor(correctName) }))
+      await answerWrongly(user)
       act(() => {
         vi.advanceTimersByTime(5000)
       })
@@ -358,7 +339,7 @@ describe('PracticeScreen', () => {
     test('自動送りが無効の設定では，正解しても自動で進まない', async () => {
       const user = setupWithFakeTimers()
       renderPractice({ isAutoAdvance: false })
-      await user.click(screen.getByRole('button', { name: playedNoteName(lastPlayedNotes()) }))
+      await answerCorrectly(user)
       act(() => {
         vi.advanceTimersByTime(5000)
       })
@@ -369,7 +350,7 @@ describe('PracticeScreen', () => {
     test('自動送りを待たずに「次へ」を押しても，1 問だけ進む', async () => {
       const user = setupWithFakeTimers()
       renderPractice({ isAutoAdvance: true })
-      await user.click(screen.getByRole('button', { name: playedNoteName(lastPlayedNotes()) }))
+      await answerCorrectly(user)
       await user.click(screen.getByRole('button', { name: '次へ' }))
       const countAfterNext = playedNotes().length
       act(() => {

@@ -1,24 +1,14 @@
 import { INTERVAL_KEYS, INTERVAL_NAMES } from '../../../quiz/music/interval.ts'
-import { midiToNoteName } from '../../../quiz/music/note.ts'
-import { INTERVAL_RANGES, RANGE_KEYS, RANGE_NAMES } from '../../../quiz/music/range.ts'
-import type { RangeKey } from '../../../quiz/music/range.ts'
+import { INTERVAL_RANGES, RANGE_KEYS } from '../../../quiz/music/range.ts'
 import {
   INTERVAL_DIRECTIONS,
   INTERVAL_DIRECTION_NAMES,
+  MIN_DIRECTION_COUNT,
   MIN_INTERVAL_COUNT,
 } from '../../../quiz/interval/settings.ts'
 import type { IntervalSettings } from '../../../quiz/interval/settings.ts'
+import { BOOLEAN_OPTIONS, formatRangeLabel } from './fieldOptions.ts'
 import { CheckboxField, ChoiceField, SettingsFieldList } from './SettingsFields.tsx'
-
-// 鳴らし方は 1 つ以上必要（validateIntervalSettings と同じ下限）
-const MIN_DIRECTION_COUNT = 1
-
-const SHOW_NOTE_NAMES_OPTIONS = [true, false] as const
-
-function rangeLabel(range: RangeKey): string {
-  const { lowMidi, highMidi } = INTERVAL_RANGES[range]
-  return `${RANGE_NAMES[range]}（${midiToNoteName(lowMidi)}〜${midiToNoteName(highMidi)}）`
-}
 
 type IntervalSettingsFormProps = {
   readonly settings: IntervalSettings
@@ -49,12 +39,12 @@ export function IntervalSettingsForm({ settings, onChange }: IntervalSettingsFor
         legend="音域"
         options={RANGE_KEYS}
         value={settings.range}
-        optionLabel={rangeLabel}
+        optionLabel={(range) => formatRangeLabel(INTERVAL_RANGES, range)}
         onChange={(range) => onChange({ ...settings, range })}
       />
       <ChoiceField
         legend="音名の表示（回答後）"
-        options={SHOW_NOTE_NAMES_OPTIONS}
+        options={BOOLEAN_OPTIONS}
         value={settings.showNoteNames}
         optionLabel={(showNoteNames) => (showNoteNames ? '表示する' : '表示しない')}
         onChange={(showNoteNames) => onChange({ ...settings, showNoteNames })}

@@ -2,7 +2,7 @@ import { describe, expect, test } from 'vitest'
 import { INTERVAL_KEYS, INTERVAL_SEMITONES } from '../music/interval.ts'
 import type { IntervalKey } from '../music/interval.ts'
 import { createSeededRandom } from '../music/random.ts'
-import type { Random } from '../music/random.ts'
+import { generateMany } from '../../test/generateMany.ts'
 import { buildIntervalNotes, generateIntervalQuestion } from './generate.ts'
 import type { IntervalQuestion } from './generate.ts'
 import { DEFAULT_INTERVAL_SETTINGS } from './settings.ts'
@@ -24,18 +24,6 @@ function settingsWith(overrides: Partial<IntervalSettings>): IntervalSettings {
   return { ...DEFAULT_INTERVAL_SETTINGS, ...overrides }
 }
 
-/** 直前の問題を渡しながら count 問続けて作る */
-function generateMany(settings: IntervalSettings, random: Random, count: number) {
-  const questions: IntervalQuestion[] = []
-  let previous: IntervalQuestion | null = null
-  for (let i = 0; i < count; i++) {
-    const question = generateIntervalQuestion(settings, random, previous)
-    questions.push(question)
-    previous = question
-  }
-  return questions
-}
-
 function midisOf(question: IntervalQuestion): number[] {
   return question.notes.map((note) => note.midi)
 }
@@ -51,13 +39,14 @@ describe('buildIntervalNotes', () => {
     expect(notes.map((n) => n.midi)).toEqual([C4, C4 - 4])
   })
 
-  test('上行・下行は 1 音目を 1.0 秒，続けて 2 音目を 1.0 秒鳴らす', () => {
-    for (const direction of ['ascending', 'descending'] as const) {
-      const notes = buildIntervalNotes(C4, 'P4', direction)
-      expect(notes).toHaveLength(2)
-      expect(notes[0]).toMatchObject({ startSec: 0, durationSec: 1.0 })
-      expect(notes[1]).toMatchObject({ startSec: 1.0, durationSec: 1.0 })
-    }
+  test.each([
+    ['上行', 'ascending'],
+    ['下行', 'descending'],
+  ] as const)('%sは 1 音目を 1.0 秒，続けて 2 音目を 1.0 秒鳴らす', (_label, direction) => {
+    const notes = buildIntervalNotes(C4, 'P4', direction)
+    expect(notes).toHaveLength(2)
+    expect(notes[0]).toMatchObject({ startSec: 0, durationSec: 1.0 })
+    expect(notes[1]).toMatchObject({ startSec: 1.0, durationSec: 1.0 })
   })
 
   test('同時では 2 音を同時に 1.5 秒鳴らし，低い方が 1 音目の高さ', () => {
@@ -93,7 +82,12 @@ describe('generateIntervalQuestion', () => {
       directions: ['ascending', 'descending', 'harmonic'],
       range: 'wide',
     })
-    for (const question of generateMany(settings, createSeededRandom(11), 500)) {
+    for (const question of generateMany(
+      generateIntervalQuestion,
+      settings,
+      createSeededRandom(11),
+      500,
+    )) {
       const [a, b] = midisOf(question)
       expect(Math.abs(b - a)).toBe(INTERVAL_SEMITONES[question.questionKey])
     }
@@ -101,7 +95,12 @@ describe('generateIntervalQuestion', () => {
 
   test('正解のキーは設定で有効にした音程の中から選ばれる', () => {
     const settings = settingsWith({ intervals: ['m3', 'A4', 'M7'] })
-    for (const question of generateMany(settings, createSeededRandom(5), 300)) {
+    for (const question of generateMany(
+      generateIntervalQuestion,
+      settings,
+      createSeededRandom(5),
+      300,
+    )) {
       expect(['m3', 'A4', 'M7']).toContain(question.questionKey)
     }
   })
@@ -110,7 +109,12 @@ describe('generateIntervalQuestion', () => {
     const settings = settingsWith({ intervals: ['M2', 'P5', 'P8'], range: 'normal' })
     const counts: Partial<Record<IntervalKey, number>> = {}
     const total = 6000
-    for (const question of generateMany(settings, createSeededRandom(2024), total)) {
+    for (const question of generateMany(
+      generateIntervalQuestion,
+      settings,
+      createSeededRandom(2024),
+      total,
+    )) {
       counts[question.questionKey] = (counts[question.questionKey] ?? 0) + 1
     }
     for (const key of ['M2', 'P5', 'P8'] as const) {
@@ -127,7 +131,12 @@ describe('generateIntervalQuestion', () => {
         directions: ['ascending', 'descending', 'harmonic'],
         range: rangeKey as IntervalSettings['range'],
       })
-      for (const question of generateMany(settings, createSeededRandom(31), 1000)) {
+      for (const question of generateMany(
+        generateIntervalQuestion,
+        settings,
+        createSeededRandom(31),
+        1000,
+      )) {
         for (const midi of midisOf(question)) {
           expect(midi).toBeGreaterThanOrEqual(range.low)
           expect(midi).toBeLessThanOrEqual(range.high)
@@ -138,16 +147,24 @@ describe('generateIntervalQuestion', () => {
 
   test('広い音域では端の C2・C6 も鳴らす音に含まれうる', () => {
     const settings = settingsWith({ intervals: ['m2', 'M2'], range: 'wide' })
-    const all = generateMany(settings, createSeededRandom(77), 3000).flatMap(midisOf)
+    const all = generateMany(
+      generateIntervalQuestion,
+      settings,
+      createSeededRandom(77),
+      3000,
+    ).flatMap(midisOf)
     expect(all).toContain(C2)
     expect(all).toContain(C6)
   })
 
   test('狭い音域（C4〜C5）の完全 8 度は C4 と C5 の 1 通りだけ', () => {
     const settings = settingsWith({ intervals: ['P8', 'M2'], range: 'narrow' })
-    const octaves = generateMany(settings, createSeededRandom(3), 500).filter(
-      (q) => q.questionKey === 'P8',
-    )
+    const octaves = generateMany(
+      generateIntervalQuestion,
+      settings,
+      createSeededRandom(3),
+      500,
+    ).filter((q) => q.questionKey === 'P8')
     expect(octaves.length).toBeGreaterThan(0)
     for (const question of octaves) {
       expect([...midisOf(question)].sort((a, b) => a - b)).toEqual([C4, C5])
@@ -157,7 +174,7 @@ describe('generateIntervalQuestion', () => {
   test('同じ問題（種類と音の高さが同じ）は 2 問続けて出さない', () => {
     // 候補が少なく，対策が無ければ連続しやすい設定にする
     const settings = settingsWith({ intervals: ['P8', 'M7'], range: 'narrow' })
-    const questions = generateMany(settings, createSeededRandom(8), 2000)
+    const questions = generateMany(generateIntervalQuestion, settings, createSeededRandom(8), 2000)
     for (let i = 1; i < questions.length; i++) {
       const prev = questions[i - 1]
       const curr = questions[i]
@@ -179,6 +196,7 @@ describe('generateIntervalQuestion', () => {
 
   test('上行では 1 音目が低い音，下行では 1 音目が高い音になる', () => {
     const ascending = generateMany(
+      generateIntervalQuestion,
       settingsWith({ directions: ['ascending'] }),
       createSeededRandom(4),
       100,
@@ -191,6 +209,7 @@ describe('generateIntervalQuestion', () => {
       })
     }
     const descending = generateMany(
+      generateIntervalQuestion,
       settingsWith({ directions: ['descending'] }),
       createSeededRandom(4),
       100,
@@ -219,7 +238,9 @@ describe('generateIntervalQuestion', () => {
   test('鳴らし方を複数選んだ場合は，問題ごとにその中から選ぶ', () => {
     const settings = settingsWith({ directions: ['descending', 'harmonic'] })
     const seen = new Set(
-      generateMany(settings, createSeededRandom(12), 200).map((q) => q.detail.direction),
+      generateMany(generateIntervalQuestion, settings, createSeededRandom(12), 200).map(
+        (q) => q.detail.direction,
+      ),
     )
     expect(seen).toEqual(new Set(['descending', 'harmonic']))
   })
@@ -230,7 +251,12 @@ describe('generateIntervalQuestion', () => {
       directions: ['ascending', 'descending', 'harmonic'],
       range: 'wide',
     })
-    for (const question of generateMany(settings, createSeededRandom(21), 200)) {
+    for (const question of generateMany(
+      generateIntervalQuestion,
+      settings,
+      createSeededRandom(21),
+      200,
+    )) {
       expect(
         buildIntervalNotes(
           question.detail.firstMidi,
@@ -242,8 +268,18 @@ describe('generateIntervalQuestion', () => {
   })
 
   test('同じ種の乱数からは同じ問題の並びになる', () => {
-    const a = generateMany(DEFAULT_INTERVAL_SETTINGS, createSeededRandom(100), 20)
-    const b = generateMany(DEFAULT_INTERVAL_SETTINGS, createSeededRandom(100), 20)
+    const a = generateMany(
+      generateIntervalQuestion,
+      DEFAULT_INTERVAL_SETTINGS,
+      createSeededRandom(100),
+      20,
+    )
+    const b = generateMany(
+      generateIntervalQuestion,
+      DEFAULT_INTERVAL_SETTINGS,
+      createSeededRandom(100),
+      20,
+    )
     expect(a).toEqual(b)
   })
 

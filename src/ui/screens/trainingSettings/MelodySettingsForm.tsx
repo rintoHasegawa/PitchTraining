@@ -12,9 +12,8 @@ import {
   MELODY_TEMPO_NAMES,
 } from '../../../quiz/melody/settings.ts'
 import type { MelodySettings } from '../../../quiz/melody/settings.ts'
+import { BOOLEAN_OPTIONS } from './fieldOptions.ts'
 import { ChoiceField, SettingsFieldList } from './SettingsFields.tsx'
-
-const FIRST_NOTE_OPTIONS = [true, false] as const
 
 type MelodySettingsFormProps = {
   readonly settings: MelodySettings
@@ -48,7 +47,7 @@ export function MelodySettingsForm({ settings, onChange }: MelodySettingsFormPro
       />
       <ChoiceField
         legend="最初の音を表示"
-        options={FIRST_NOTE_OPTIONS}
+        options={BOOLEAN_OPTIONS}
         value={settings.isFirstNoteShown}
         optionLabel={(isFirstNoteShown) => (isFirstNoteShown ? 'する' : 'しない')}
         onChange={(isFirstNoteShown) => onChange({ ...settings, isFirstNoteShown })}

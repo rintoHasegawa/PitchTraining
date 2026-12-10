@@ -1,5 +1,7 @@
 // 和音の定義（SPEC_02「和音の種類」・SPEC_03「問題の表現」）
 
+import { SEMITONES_PER_OCTAVE } from './note.ts'
+
 /** 和音の正解のキー．SPEC_02 の表の順に並べる（選択肢の並び順にも使う） */
 export const CHORD_KEYS = [
   'maj',
@@ -56,8 +58,6 @@ export const CHORD_SYMBOLS: Readonly<Record<ChordKey, string>> = {
   dim7: 'dim7',
 }
 
-const OCTAVE_SEMITONES = 12
-
 export function isChordKey(value: unknown): value is ChordKey {
   return CHORD_KEYS.some((key) => key === value)
 }
@@ -77,6 +77,6 @@ export function buildChordMidis(rootMidi: number, chordKey: ChordKey, inversion:
     throw new Error(`転回形が不正です: ${chordKey} の ${inversion}`)
   }
   return tones
-    .map((tone, index) => rootMidi + tone + (index < inversion ? OCTAVE_SEMITONES : 0))
+    .map((tone, index) => rootMidi + tone + (index < inversion ? SEMITONES_PER_OCTAVE : 0))
     .sort((a, b) => a - b)
 }

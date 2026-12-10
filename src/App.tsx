@@ -4,24 +4,24 @@ import { startAudio } from './audio/player.ts'
 import { validateAppSettings } from './quiz/appSettings.ts'
 import type { AppSettings } from './quiz/appSettings.ts'
 import type { ChordQuestion } from './quiz/chord/generate.ts'
-import { validateChordSettings } from './quiz/chord/settings.ts'
 import type { IntervalQuestion } from './quiz/interval/generate.ts'
-import { validateIntervalSettings } from './quiz/interval/settings.ts'
-import { validateMelodySettings } from './quiz/melody/settings.ts'
 import type { MelodySettings } from './quiz/melody/settings.ts'
 import type { ChordKey } from './quiz/music/chord.ts'
 import type { IntervalKey } from './quiz/music/interval.ts'
 import type { NoteNotation, PitchClass } from './quiz/music/note.ts'
 import type { Random } from './quiz/music/random.ts'
 import type { NoteQuestion } from './quiz/note/generate.ts'
-import { validateNoteSettings } from './quiz/note/settings.ts'
 import { TRAINING_NAMES, TRAININGS } from './quiz/record.ts'
 import type { AnswerRecord, Training } from './quiz/record.ts'
 import { deleteAllAnswers } from './storage/answers.ts'
-import { APP_SETTING_KEY, trainingSettingKey } from './storage/settings.ts'
+import { APP_SETTING_KEY } from './storage/settings.ts'
 import { useAnswerRecorder } from './ui/hooks/useAnswerRecorder.ts'
 import { useSampleLoader } from './ui/hooks/useSampleLoader.ts'
-import { loadSettingOrDefault, useStoredSetting } from './ui/hooks/useStoredSetting.ts'
+import {
+  loadAppSettingsOrDefault,
+  loadTrainingSettingsOrDefault,
+  useStoredSetting,
+} from './ui/hooks/useStoredSetting.ts'
 import { AppSettingsScreen } from './ui/screens/appSettings/AppSettingsScreen.tsx'
 import { HomeScreen } from './ui/screens/home/HomeScreen.tsx'
 import { MelodyPracticeScreen } from './ui/screens/melody/MelodyPracticeScreen.tsx'
@@ -100,10 +100,7 @@ async function loadPracticeSetup(training: Training): Promise<PracticeSetup> {
   const appSettings = await loadAppSettingsOrDefault()
   switch (training) {
     case 'interval': {
-      const settings = await loadSettingOrDefault(
-        trainingSettingKey('interval'),
-        validateIntervalSettings,
-      )
+      const settings = await loadTrainingSettingsOrDefault('interval')
       return {
         training,
         definition: createIntervalPractice(settings, random, appSettings.notation),
@@ -111,7 +108,7 @@ async function loadPracticeSetup(training: Training): Promise<PracticeSetup> {
       }
     }
     case 'note': {
-      const settings = await loadSettingOrDefault(trainingSettingKey('note'), validateNoteSettings)
+      const settings = await loadTrainingSettingsOrDefault('note')
       return {
         training,
         definition: createNotePractice(settings, random, appSettings.notation),
@@ -119,10 +116,7 @@ async function loadPracticeSetup(training: Training): Promise<PracticeSetup> {
       }
     }
     case 'chord': {
-      const settings = await loadSettingOrDefault(
-        trainingSettingKey('chord'),
-        validateChordSettings,
-      )
+      const settings = await loadTrainingSettingsOrDefault('chord')
       return {
         training,
         definition: createChordPractice(settings, random, appSettings.notation),
@@ -130,17 +124,10 @@ async function loadPracticeSetup(training: Training): Promise<PracticeSetup> {
       }
     }
     case 'melody': {
-      const settings = await loadSettingOrDefault(
-        trainingSettingKey('melody'),
-        validateMelodySettings,
-      )
+      const settings = await loadTrainingSettingsOrDefault('melody')
       return { training, settings, appSettings }
     }
   }
-}
-
-function loadAppSettingsOrDefault(): Promise<AppSettings> {
-  return loadSettingOrDefault(APP_SETTING_KEY, validateAppSettings)
 }
 
 type PracticeSessionProps = {
@@ -181,7 +168,6 @@ function PracticeSession({ sessionId, setup, onFinish }: PracticeSessionProps) {
           random={random}
           hasSaveError={recorder.hasSaveError}
           onAnswered={recorder.record}
-          // 結果画面に進むかは記録した回答で決める（finishPractice）ため，画面の回答数は使わない
           onExit={handleExit}
         />
       )

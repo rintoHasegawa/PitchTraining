@@ -1,22 +1,15 @@
 import { describe, expect, test } from 'vitest'
 import type { AnswerRecord } from '../record.ts'
+import { makeAnswerRecord } from '../../test/answerRecord.ts'
+import { local } from '../../test/localTime.ts'
 import { calculateSessionResult } from './session.ts'
 
 function at(minute: number): number {
-  return new Date(2026, 11, 10, 8, minute).getTime()
+  return local(2026, 12, 10, 8, minute)
 }
 
 function record(overrides: Partial<AnswerRecord> = {}): AnswerRecord {
-  return {
-    answeredAt: at(0),
-    sessionId: 's1',
-    training: 'interval',
-    questionKey: 'P5',
-    answerKey: 'P5',
-    correct: true,
-    detail: {},
-    ...overrides,
-  }
+  return makeAnswerRecord({ answeredAt: at(0), ...overrides })
 }
 
 describe('calculateSessionResult', () => {

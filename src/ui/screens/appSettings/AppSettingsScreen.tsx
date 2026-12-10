@@ -2,7 +2,7 @@ import { useState } from 'react'
 
 import type { AppSettings } from '../../../quiz/appSettings.ts'
 import type { NoteNotation } from '../../../quiz/music/note.ts'
-import { ErrorNotice } from '../../components/ErrorNotice.tsx'
+import { SettingsSaveErrorNotice } from '../../components/SettingsSaveErrorNotice.tsx'
 
 import { formatVersion } from './buildInfo.ts'
 
@@ -59,12 +59,7 @@ export function AppSettingsScreen({
         <h1 className={styles.title}>アプリの設定</h1>
       </header>
 
-      {hasSaveError && (
-        <ErrorNotice
-          message="設定を保存できませんでした"
-          hint="変更はアプリを閉じるまでの練習には反映されます．残すには，アプリを再読み込みしてもう一度変更してください"
-        />
-      )}
+      {hasSaveError && <SettingsSaveErrorNotice />}
 
       <section className={styles.section}>
         <h2 className={styles.sectionTitle} id="app-settings-notation">

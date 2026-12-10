@@ -7,38 +7,6 @@
   padding: calc(env(safe-area-inset-top) + 8px) 16px calc(env(safe-area-inset-bottom) + 16px);
 }
 
-.header {
-  display: grid;
-  grid-template-columns: 1fr auto 1fr;
-  align-items: center;
-  gap: 8px;
-}
-
-.exitButton {
-  justify-self: start;
-  min-width: 64px;
-  min-height: 44px;
-  padding: 0 12px;
-  border: none;
-  border-radius: 10px;
-  background: var(--color-surface);
-  color: var(--color-text);
-  font-size: 1rem;
-}
-
-.title {
-  margin: 0;
-  font-size: 1.125rem;
-}
-
-.score {
-  justify-self: end;
-  margin: 0;
-  font-size: 1rem;
-  font-variant-numeric: tabular-nums;
-  color: var(--color-muted);
-}
-
 /* 中央の領域が伸びて，選択肢を画面の下半分（親指の届く位置）に押し下げる */
 .center {
   flex: 1;
@@ -47,45 +15,6 @@
   align-items: center;
   justify-content: center;
   gap: 16px;
-}
-
-.replayButton {
-  min-width: 200px;
-  min-height: 56px;
-  padding: 0 24px;
-  border: 2px solid var(--color-primary);
-  border-radius: 28px;
-  background: transparent;
-  color: var(--color-primary);
-  font-size: 1.125rem;
-  font-weight: 600;
-}
-
-/* 回答前後で高さが変わって選択肢の位置がずれないよう，結果の欄の高さを確保しておく */
-.result {
-  min-height: 72px;
-  text-align: center;
-}
-
-.result p {
-  margin: 0;
-}
-
-.resultCorrect {
-  color: var(--color-correct);
-  font-size: 1.75rem;
-  font-weight: 700;
-}
-
-.resultIncorrect {
-  color: var(--color-incorrect);
-  font-size: 1.75rem;
-  font-weight: 700;
-}
-
-.correctName {
-  margin-top: 4px;
-  font-size: 1.125rem;
 }
 
 .answers {

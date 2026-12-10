@@ -39,7 +39,7 @@
 
 | コマンド | 内容 |
 | --- | --- |
-| `npm run check` | 型チェック・lint・整形チェック・テストをまとめて実行する（CI と同じ内容．コミット前に実行する） |
+| `npm run check` | 型チェック・lint・整形チェック・テストをまとめて実行する（コミット前に実行する．CI はこれに加えて `npm run build` も実行する） |
 | `npm run typecheck` | 型チェックだけを実行する |
 | `npm run lint` | lint（oxlint）だけを実行する |
 | `npm run format` | Prettier で整形する（ファイルを書き換える） |

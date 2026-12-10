@@ -39,8 +39,3 @@ export function formatQuestionKey(training: Training, key: string, notation: Not
 export function formatAnswerKey(training: Training, key: string, notation: NoteNotation): string {
   return ANSWER_KEY_LABELS[training].answer(key, notation)
 }
-
-/** 正答率を「80%」の形にする．率が出せないとき（回答が無い・少ない）は「—」 */
-export function formatRate(rate: number | null): string {
-  return rate === null ? '—' : `${Math.round(rate * 100)}%`
-}

@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest'
 import { createSeededRandom } from '../music/random.ts'
-import type { Random } from '../music/random.ts'
+import { generateMany } from '../../test/generateMany.ts'
 import {
   buildMelodyNotes,
   formatMelodyAnswerKey,
@@ -23,18 +23,6 @@ const WHITE_KEYS_C4_TO_C5 = [60, 62, 64, 65, 67, 69, 71, 72]
 
 function settingsWith(overrides: Partial<MelodySettings>): MelodySettings {
   return { ...DEFAULT_MELODY_SETTINGS, ...overrides }
-}
-
-/** 直前の問題を渡しながら count 問続けて作る */
-function generateMany(settings: MelodySettings, random: Random, count: number) {
-  const questions: MelodyQuestion[] = []
-  let previous: MelodyQuestion | null = null
-  for (let i = 0; i < count; i++) {
-    const question = generateMelodyQuestion(settings, random, previous)
-    questions.push(question)
-    previous = question
-  }
-  return questions
 }
 
 /** 白鍵の音階上で隣り合う 2 音の段数（同じ音 = 0） */
@@ -80,7 +68,12 @@ describe('generateMelodyQuestion', () => {
 
   test.each(MELODY_LENGTHS)('音の数 %i では %i 音を鳴らし，正解のキーは len%i', (length) => {
     const settings = settingsWith({ length })
-    for (const question of generateMany(settings, createSeededRandom(length), 50)) {
+    for (const question of generateMany(
+      generateMelodyQuestion,
+      settings,
+      createSeededRandom(length),
+      50,
+    )) {
       expect(question.questionKey).toBe(`len${length}`)
       expect(question.detail.midis).toHaveLength(length)
       expect(question.notes).toHaveLength(length)
@@ -89,7 +82,12 @@ describe('generateMelodyQuestion', () => {
 
   test('鳴らす音はすべて C4〜C5 の白鍵 8 音のどれか', () => {
     const settings = settingsWith({ length: 8, leapLimit: 'octave' })
-    for (const question of generateMany(settings, createSeededRandom(3), 500)) {
+    for (const question of generateMany(
+      generateMelodyQuestion,
+      settings,
+      createSeededRandom(3),
+      500,
+    )) {
       for (const midi of question.detail.midis) {
         expect(WHITE_KEYS_C4_TO_C5).toContain(midi)
       }
@@ -99,7 +97,9 @@ describe('generateMelodyQuestion', () => {
   test('1 音目は 8 音のどれもが選ばれうる（端の C4・C5 を含む）', () => {
     const settings = settingsWith({ leapLimit: 'third' })
     const firsts = new Set(
-      generateMany(settings, createSeededRandom(4), 1000).map((q) => q.detail.midis[0]),
+      generateMany(generateMelodyQuestion, settings, createSeededRandom(4), 1000).map(
+        (q) => q.detail.midis[0],
+      ),
     )
     expect(firsts).toEqual(new Set(WHITE_KEYS_C4_TO_C5))
   })
@@ -110,7 +110,9 @@ describe('generateMelodyQuestion', () => {
         length: 8,
         leapLimit: leapLimit as MelodySettings['leapLimit'],
       })
-      const steps = allSteps(generateMany(settings, createSeededRandom(5), 2000))
+      const steps = allSteps(
+        generateMany(generateMelodyQuestion, settings, createSeededRandom(5), 2000),
+      )
       expect(Math.max(...steps)).toBe(maxSteps)
     })
   }
@@ -118,7 +120,7 @@ describe('generateMelodyQuestion', () => {
   test('跳躍の上限は半音の数でなく白鍵の段数で数える（3 度までで E4→G4 の短 3 度・C4→E4 の長 3 度が出る）', () => {
     const settings = settingsWith({ length: 8, leapLimit: 'third' })
     const pairs = new Set(
-      generateMany(settings, createSeededRandom(6), 2000).flatMap((q) =>
+      generateMany(generateMelodyQuestion, settings, createSeededRandom(6), 2000).flatMap((q) =>
         q.detail.midis.slice(1).map((midi, i) => `${q.detail.midis[i]}-${midi}`),
       ),
     )
@@ -130,33 +132,42 @@ describe('generateMelodyQuestion', () => {
 
   test('同じ音の連続も出題する', () => {
     const settings = settingsWith({ length: 8 })
-    expect(allSteps(generateMany(settings, createSeededRandom(7), 200))).toContain(0)
+    expect(
+      allSteps(generateMany(generateMelodyQuestion, settings, createSeededRandom(7), 200)),
+    ).toContain(0)
   })
 
-  test('速さに沿って，すべての音を同じ長さで順に鳴らす', () => {
-    for (const tempo of ['slow', 'normal', 'fast'] as const) {
+  test.each(['slow', 'normal', 'fast'] as const)(
+    '速さ「%s」に沿って，すべての音を同じ長さで順に鳴らす',
+    (tempo) => {
       const settings = settingsWith({ length: 5, tempo })
-      for (const question of generateMany(settings, createSeededRandom(8), 20)) {
+      for (const question of generateMany(
+        generateMelodyQuestion,
+        settings,
+        createSeededRandom(8),
+        20,
+      )) {
         expect(question.detail.tempo).toBe(tempo)
         expect(question.notes).toEqual(buildMelodyNotes(question.detail.midis, tempo))
       }
-    }
-  })
+    },
+  )
 
-  test('最初の音の表示の設定を問題の補足に持つ', () => {
-    for (const isFirstNoteShown of [true, false]) {
-      const question = generateMelodyQuestion(
-        settingsWith({ isFirstNoteShown }),
-        createSeededRandom(9),
-        null,
-      )
-      expect(question.detail.isFirstNoteShown).toBe(isFirstNoteShown)
-    }
+  test.each([
+    ['表示する', true],
+    ['表示しない', false],
+  ] as const)('最初の音を%s設定を問題の補足に持つ', (_label, isFirstNoteShown) => {
+    const question = generateMelodyQuestion(
+      settingsWith({ isFirstNoteShown }),
+      createSeededRandom(9),
+      null,
+    )
+    expect(question.detail.isFirstNoteShown).toBe(isFirstNoteShown)
   })
 
   test('同じ問題（音の並びが同じ）は 2 問続けて出さない', () => {
     const settings = settingsWith({ length: 3, leapLimit: 'third' })
-    const questions = generateMany(settings, createSeededRandom(10), 3000)
+    const questions = generateMany(generateMelodyQuestion, settings, createSeededRandom(10), 3000)
     for (let i = 1; i < questions.length; i++) {
       expect(questions[i].detail.midis).not.toEqual(questions[i - 1].detail.midis)
     }
@@ -171,8 +182,18 @@ describe('generateMelodyQuestion', () => {
   })
 
   test('同じ種の乱数からは同じ問題の並びになる', () => {
-    const a = generateMany(DEFAULT_MELODY_SETTINGS, createSeededRandom(100), 20)
-    const b = generateMany(DEFAULT_MELODY_SETTINGS, createSeededRandom(100), 20)
+    const a = generateMany(
+      generateMelodyQuestion,
+      DEFAULT_MELODY_SETTINGS,
+      createSeededRandom(100),
+      20,
+    )
+    const b = generateMany(
+      generateMelodyQuestion,
+      DEFAULT_MELODY_SETTINGS,
+      createSeededRandom(100),
+      20,
+    )
     expect(a).toEqual(b)
   })
 })
@@ -314,7 +335,12 @@ describe('generateMelodyQuestion（音階・調・音域）', () => {
     '%s・%s・調 %s では，鳴らすメロディの音がすべてその問題の主音のプール内に収まる',
     (scale, range, keyMode) => {
       const settings = settingsWith({ length: 8, leapLimit: 'octave', scale, range, keyMode })
-      for (const question of generateMany(settings, createSeededRandom(21), 300)) {
+      for (const question of generateMany(
+        generateMelodyQuestion,
+        settings,
+        createSeededRandom(21),
+        300,
+      )) {
         const pool = expectedPool(scale, question.detail.tonicPc, range)
         for (const midi of question.detail.midis) expect(pool).toContain(midi)
       }
@@ -332,7 +358,12 @@ describe('generateMelodyQuestion（音階・調・音域）', () => {
           range: 'twoOctaves',
           keyMode: 'random',
         })
-        const steps = generateMany(settings, createSeededRandom(22), 1000).flatMap((q) => {
+        const steps = generateMany(
+          generateMelodyQuestion,
+          settings,
+          createSeededRandom(22),
+          1000,
+        ).flatMap((q) => {
           const pool = expectedPool(scale, q.detail.tonicPc, 'twoOctaves')
           return q.detail.midis
             .slice(1)
@@ -345,9 +376,12 @@ describe('generateMelodyQuestion（音階・調・音域）', () => {
 
   test('半音階の跳躍の上限は半音数で数える（3 度までで 4 半音は出て，5 半音は出ない）', () => {
     const settings = settingsWith({ length: 8, leapLimit: 'third', scale: 'chromatic' })
-    const intervals = generateMany(settings, createSeededRandom(23), 1000).flatMap((q) =>
-      q.detail.midis.slice(1).map((midi, i) => Math.abs(midi - q.detail.midis[i])),
-    )
+    const intervals = generateMany(
+      generateMelodyQuestion,
+      settings,
+      createSeededRandom(23),
+      1000,
+    ).flatMap((q) => q.detail.midis.slice(1).map((midi, i) => Math.abs(midi - q.detail.midis[i])))
     expect(Math.max(...intervals)).toBe(4)
   })
 
@@ -355,7 +389,12 @@ describe('generateMelodyQuestion（音階・調・音域）', () => {
     '調が「C のみ」なら，音階 %s で主音は常に C',
     (scale) => {
       const settings = settingsWith({ scale, keyMode: 'fixed' })
-      for (const question of generateMany(settings, createSeededRandom(24), 100)) {
+      for (const question of generateMany(
+        generateMelodyQuestion,
+        settings,
+        createSeededRandom(24),
+        100,
+      )) {
         expect(question.detail.tonicPc).toBe(0)
       }
     },
@@ -363,7 +402,12 @@ describe('generateMelodyQuestion（音階・調・音域）', () => {
 
   test('半音階では調が「ランダム」でも主音は常に C', () => {
     const settings = settingsWith({ scale: 'chromatic', keyMode: 'random' })
-    for (const question of generateMany(settings, createSeededRandom(25), 200)) {
+    for (const question of generateMany(
+      generateMelodyQuestion,
+      settings,
+      createSeededRandom(25),
+      200,
+    )) {
       expect(question.detail.tonicPc).toBe(0)
     }
   })
@@ -373,7 +417,9 @@ describe('generateMelodyQuestion（音階・調・音域）', () => {
     (scale) => {
       const settings = settingsWith({ scale, keyMode: 'random' })
       const tonics = new Set(
-        generateMany(settings, createSeededRandom(26), 500).map((q) => q.detail.tonicPc),
+        generateMany(generateMelodyQuestion, settings, createSeededRandom(26), 500).map(
+          (q) => q.detail.tonicPc,
+        ),
       )
       expect(tonics).toEqual(new Set(Array.from({ length: 12 }, (_, pc) => pc)))
     },
@@ -389,14 +435,24 @@ describe('generateMelodyQuestion（音階・調・音域）', () => {
 
   test('ハ長調では主和音を鳴らさず，メロディだけを 0 秒から鳴らす', () => {
     const settings = settingsWith({ length: 5, scale: 'major', keyMode: 'fixed' })
-    for (const question of generateMany(settings, createSeededRandom(28), 50)) {
+    for (const question of generateMany(
+      generateMelodyQuestion,
+      settings,
+      createSeededRandom(28),
+      50,
+    )) {
       expect(question.notes).toEqual(buildMelodyNotes(question.detail.midis, 'normal'))
     }
   })
 
   test('半音階では主和音を鳴らさず，メロディだけを 0 秒から鳴らす', () => {
     const settings = settingsWith({ length: 5, scale: 'chromatic', keyMode: 'random' })
-    for (const question of generateMany(settings, createSeededRandom(29), 50)) {
+    for (const question of generateMany(
+      generateMelodyQuestion,
+      settings,
+      createSeededRandom(29),
+      50,
+    )) {
       expect(question.notes).toEqual(buildMelodyNotes(question.detail.midis, 'normal'))
     }
   })
@@ -429,9 +485,12 @@ describe('generateMelodyQuestion（音階・調・音域）', () => {
 
   test('ハ長調以外の長音階では，メジャーの主和音を 1.0 秒鳴らし，メロディを 1.5 秒から鳴らす', () => {
     const settings = settingsWith({ length: 4, scale: 'major', keyMode: 'random' })
-    const questions = generateMany(settings, createSeededRandom(30), 200).filter(
-      (q) => q.detail.tonicPc !== 0,
-    )
+    const questions = generateMany(
+      generateMelodyQuestion,
+      settings,
+      createSeededRandom(30),
+      200,
+    ).filter((q) => q.detail.tonicPc !== 0)
     expect(questions.length).toBeGreaterThan(0)
     for (const question of questions) {
       expectNotesClose(question.notes, expectedNotesWithChord(question, [0, 4, 7]))
@@ -440,9 +499,12 @@ describe('generateMelodyQuestion（音階・調・音域）', () => {
 
   test('ランダムな調の長音階でも，主音が C の問題では主和音を鳴らさない', () => {
     const settings = settingsWith({ length: 4, scale: 'major', keyMode: 'random' })
-    const questions = generateMany(settings, createSeededRandom(31), 300).filter(
-      (q) => q.detail.tonicPc === 0,
-    )
+    const questions = generateMany(
+      generateMelodyQuestion,
+      settings,
+      createSeededRandom(31),
+      300,
+    ).filter((q) => q.detail.tonicPc === 0)
     expect(questions.length).toBeGreaterThan(0)
     for (const question of questions) {
       expect(question.notes).toEqual(buildMelodyNotes(question.detail.midis, 'normal'))
@@ -451,7 +513,12 @@ describe('generateMelodyQuestion（音階・調・音域）', () => {
 
   test('短音階では，マイナーの主和音を 1.0 秒鳴らし，メロディを 1.5 秒から鳴らす', () => {
     const settings = settingsWith({ length: 4, scale: 'minor', keyMode: 'random', tempo: 'slow' })
-    for (const question of generateMany(settings, createSeededRandom(32), 200)) {
+    for (const question of generateMany(
+      generateMelodyQuestion,
+      settings,
+      createSeededRandom(32),
+      200,
+    )) {
       expectNotesClose(question.notes, expectedNotesWithChord(question, [0, 3, 7]))
     }
   })
@@ -465,9 +532,12 @@ describe('generateMelodyQuestion（音階・調・音域）', () => {
 
   test('主音 B の主和音は 4 オクターブ目の B4（71）から積む', () => {
     const settings = settingsWith({ length: 3, scale: 'major', keyMode: 'random' })
-    const question = generateMany(settings, createSeededRandom(34), 300).find(
-      (q) => q.detail.tonicPc === 11,
-    )
+    const question = generateMany(
+      generateMelodyQuestion,
+      settings,
+      createSeededRandom(34),
+      300,
+    ).find((q) => q.detail.tonicPc === 11)
     if (question === undefined) throw new Error('主音 B の問題が出ませんでした')
     expect(question.notes.slice(0, 3).map((note) => note.midi)).toEqual([71, 75, 78])
   })
@@ -485,7 +555,12 @@ describe('melodyQuestionPool', () => {
     MELODY_SCALES.flatMap((scale) => MELODY_RANGES.map((range) => [scale, range] as const)),
   )('問題の補足（%s・%s・主音）から出題に使った音を復元する', (scale, range) => {
     const settings = settingsWith({ scale, range, keyMode: 'random' })
-    for (const question of generateMany(settings, createSeededRandom(36), 30)) {
+    for (const question of generateMany(
+      generateMelodyQuestion,
+      settings,
+      createSeededRandom(36),
+      30,
+    )) {
       expect(melodyQuestionPool(question)).toEqual(
         expectedPool(scale, question.detail.tonicPc, range),
       )

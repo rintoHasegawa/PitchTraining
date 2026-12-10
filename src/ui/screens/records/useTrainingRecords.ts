@@ -1,11 +1,9 @@
 import { useEffect, useState } from 'react'
 
-import { validateAppSettings } from '../../../quiz/appSettings.ts'
 import type { NoteNotation } from '../../../quiz/music/note.ts'
 import type { AnswerRecord, Training } from '../../../quiz/record.ts'
 import { loadAnswers } from '../../../storage/answers.ts'
-import { APP_SETTING_KEY } from '../../../storage/settings.ts'
-import { loadSettingOrDefault } from '../../hooks/useStoredSetting.ts'
+import { loadAppSettingsOrDefault } from '../../hooks/useStoredSetting.ts'
 
 export type TrainingRecords =
   | { readonly status: 'loading' }
@@ -27,10 +25,7 @@ export function useTrainingRecords(training: Training): TrainingRecords {
   useEffect(() => {
     let isActive = true
     const now = Date.now()
-    Promise.all([
-      loadAnswers({ training }),
-      loadSettingOrDefault(APP_SETTING_KEY, validateAppSettings),
-    ]).then(
+    Promise.all([loadAnswers({ training }), loadAppSettingsOrDefault()]).then(
       ([records, appSettings]) => {
         if (!isActive) return
         setLoaded({

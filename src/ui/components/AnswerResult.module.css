@@ -1,0 +1,26 @@
+/* 回答前後で高さが変わって回答のボタンの位置がずれないよう，結果の欄の高さを確保しておく */
+.result {
+  min-height: 72px;
+  text-align: center;
+}
+
+.result p {
+  margin: 0;
+}
+
+.resultCorrect {
+  color: var(--color-correct);
+  font-size: 1.75rem;
+  font-weight: 700;
+}
+
+.resultIncorrect {
+  color: var(--color-incorrect);
+  font-size: 1.75rem;
+  font-weight: 700;
+}
+
+.correctName {
+  margin-top: 4px;
+  font-size: 1.125rem;
+}

@@ -14,32 +14,14 @@ import {
   resetAudioMock,
   setSampleLoadMode,
 } from './test/homePracticeAudioMock.ts'
+import { playedNoteName, wrongNameFor } from './test/solfegeName.ts'
 
 // jsdom には Web Audio API が無いため，音層だけを差し替える（鳴らした音を記録する）
 vi.mock('./audio/player.ts', () => import('./test/homePracticeAudioMock.ts'))
 
-// 単音の初期設定（白鍵の 7 音・ドレミ表記）の選択肢
-const SOLFEGE_BY_SEMITONE: Readonly<Record<number, string>> = {
-  0: 'ド',
-  2: 'レ',
-  4: 'ミ',
-  5: 'ファ',
-  7: 'ソ',
-  9: 'ラ',
-  11: 'シ',
-}
-
 /** 単音の問題の音名（基準音の後に鳴った，最後の音） */
 function noteQuestionName(): string {
-  const midi = lastPlayedNotes()?.at(-1)?.midi
-  if (midi === undefined) throw new Error('音が鳴っていません')
-  const name = SOLFEGE_BY_SEMITONE[midi % 12]
-  if (name === undefined) throw new Error(`白鍵以外の音です: ${midi}`)
-  return name
-}
-
-function wrongNameFor(correctName: string): string {
-  return correctName === 'ド' ? 'レ' : 'ド'
+  return playedNoteName(lastPlayedNotes())
 }
 
 /** ホームから単音の練習を始め，練習画面が出て 1 問目の音が鳴るまで待つ */

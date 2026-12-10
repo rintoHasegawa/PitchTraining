@@ -1,0 +1,11 @@
+.replayButton {
+  min-width: 200px;
+  min-height: 56px;
+  padding: 0 24px;
+  border: 2px solid var(--color-primary);
+  border-radius: 28px;
+  background: transparent;
+  color: var(--color-primary);
+  font-size: 1.125rem;
+  font-weight: 600;
+}

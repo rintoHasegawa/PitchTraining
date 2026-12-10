@@ -1,8 +1,9 @@
 // メロディの聴き取りの問題の生成（SPEC_02「共通仕様」の「出題」・「メロディの聴き取り」）
 
-import { midiToNoteName } from '../music/note.ts'
+import { SEMITONES_PER_OCTAVE, isSameMidis, midiToNoteName } from '../music/note.ts'
 import { pickRandom } from '../music/random.ts'
 import type { Random } from '../music/random.ts'
+import { C4_MIDI } from '../music/range.ts'
 import type { ScheduledNote } from '../music/scheduledNote.ts'
 import type {
   MelodyLeapLimit,
@@ -40,10 +41,6 @@ const SCALE_DEGREES: Readonly<Record<MelodyScale, readonly number[]>> = {
   minor: [0, 2, 3, 5, 7, 8, 10],
   chromatic: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11],
 }
-
-const SEMITONES_PER_OCTAVE = 12
-/** 4 オクターブ目の C（C4） */
-const C4_MIDI = 60
 
 // SPEC_02: 1 オクターブは 4 オクターブ目の主音から，2 オクターブは 3 オクターブ目の主音から．
 // どちらも上端は 5 オクターブ目の主音
@@ -179,10 +176,6 @@ function generateMidis(
     indexes.push(pickRandom(random, candidates))
   }
   return indexes.map((index) => pool[index])
-}
-
-function isSameMidis(a: readonly number[], b: readonly number[]): boolean {
-  return a.length === b.length && a.every((midi, index) => midi === b[index])
 }
 
 /**

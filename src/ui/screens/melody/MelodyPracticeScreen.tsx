@@ -1,7 +1,5 @@
-import { useEffect, useEffectEvent, useReducer } from 'react'
+import { useReducer } from 'react'
 
-import { AudioStartError } from '../../../audio/errors.ts'
-import { playNotes, stopAllNotes } from '../../../audio/player.ts'
 import {
   buildMelodyNotes,
   formatMelodyAnswerKey,
@@ -12,10 +10,11 @@ import { judgeMelodyAnswer } from '../../../quiz/melody/judge.ts'
 import type { MelodySettings } from '../../../quiz/melody/settings.ts'
 import type { NoteNotation } from '../../../quiz/music/note.ts'
 import type { Random } from '../../../quiz/music/random.ts'
-import { totalDurationSec } from '../../../quiz/music/scheduledNote.ts'
-import type { ScheduledNote } from '../../../quiz/music/scheduledNote.ts'
 import { TRAINING_NAMES } from '../../../quiz/record.ts'
-import { ErrorNotice } from '../../components/ErrorNotice.tsx'
+import { AnswerResult } from '../../components/AnswerResult.tsx'
+import { PracticeHeader } from '../../components/PracticeHeader.tsx'
+import { ReplayButton } from '../../components/ReplayButton.tsx'
+import { play, usePracticePlayback } from '../../hooks/usePracticePlayback.ts'
 import type { AnsweredResult } from '../practice/practiceDefinition.ts'
 import { formatMelodyKeyName, formatMelodyMidi, formatMelodyMidiParts } from './melodyLabels.ts'
 import {
@@ -27,29 +26,8 @@ import {
 
 import styles from './MelodyPracticeScreen.module.css'
 
-// SPEC_01「1 問の流れ」: 正解だった場合は 1 秒後に自動で次へ進む
-const AUTO_ADVANCE_DELAY_MS = 1000
-
 // 音名ボタンがこの数より多い（半音階・2 オクターブ）ときは，列を増やして小さめに並べる
 const MANY_NOTES_THRESHOLD = 8
-
-/** 正解時の自動送りまでの時間．回答後にもう一度鳴らす問題の音が鳴り終わってから 1 秒待つ */
-function autoAdvanceDelayMs(notes: readonly ScheduledNote[]): number {
-  return totalDurationSec(notes) * 1000 + AUTO_ADVANCE_DELAY_MS
-}
-
-/** 前の音を止めてから鳴らす */
-function play(notes: readonly ScheduledNote[]): void {
-  // 前の音を残さない（もう一度聴く・聴き比べ・次へで音が重ならないように）
-  stopAllNotes()
-  try {
-    playNotes(notes)
-  } catch (error) {
-    if (!(error instanceof AudioStartError)) throw error
-    // Web Audio API が使えない端末．練習の操作は続けられるようにする
-    console.error('音を再生できませんでした', error)
-  }
-}
 
 /** 音名ボタンの文字．狭いボタンでは「高い」「低い」の後ろで改行する */
 function NoteButtonLabel({
@@ -80,8 +58,8 @@ type MelodyPracticeScreenProps = {
   readonly hasSaveError?: boolean
   /** 回答が確定したときに呼ぶ（回答記録の保存用） */
   readonly onAnswered: (result: AnsweredResult) => void
-  /** 「終了」で呼ぶ．回答数が 1 以上なら結果画面を経由する（SPEC_01「画面遷移」） */
-  readonly onExit: (answeredCount: number) => void
+  /** 「終了」で呼ぶ */
+  readonly onExit: () => void
 }
 
 export function MelodyPracticeScreen({
@@ -133,22 +111,11 @@ export function MelodyPracticeScreen({
     play(question.notes)
   }
 
-  // SPEC_01「1 問の流れ」: 1 問目の音は画面を開いた時点で自動で鳴らす
-  // 鳴らせなかった場合は「もう一度聴く」のタップで鳴らせる
-  const playFirstQuestion = useEffectEvent(() => play(question.notes))
-  useEffect(() => {
-    playFirstQuestion()
-    return () => stopAllNotes()
-  }, [])
-
-  const isWaitingAutoAdvance = autoAdvance && judgement?.isCorrect === true
-  const autoAdvanceEvent = useEffectEvent(() => advance())
-  const autoAdvanceDelay = autoAdvanceDelayMs(question.notes)
-  useEffect(() => {
-    if (!isWaitingAutoAdvance) return
-    const timer = setTimeout(autoAdvanceEvent, autoAdvanceDelay)
-    return () => clearTimeout(timer)
-  }, [isWaitingAutoAdvance, autoAdvanceDelay])
+  usePracticePlayback({
+    questionNotes: question.notes,
+    isWaitingAutoAdvance: autoAdvance && judgement?.isCorrect === true,
+    onAdvance: advance,
+  })
 
   function slotClass(index: number): string {
     if (judgement === null) {
@@ -172,31 +139,16 @@ export function MelodyPracticeScreen({
 
   return (
     <main className={styles.screen}>
-      <header className={styles.header}>
-        <button
-          type="button"
-          className={styles.exitButton}
-          onClick={() => onExit(state.answeredCount)}
-        >
-          終了
-        </button>
-        <h1 className={styles.title}>{TRAINING_NAMES.melody}</h1>
-        <p className={styles.score}>
-          正解 {state.correctCount} / {state.answeredCount}
-        </p>
-      </header>
-
-      {hasSaveError && (
-        <ErrorNotice
-          message="記録を保存できませんでした"
-          hint="練習は続けられますが，この回の記録は成績に残らないことがあります"
-        />
-      )}
+      <PracticeHeader
+        title={TRAINING_NAMES.melody}
+        correctCount={state.correctCount}
+        answeredCount={state.answeredCount}
+        hasSaveError={hasSaveError}
+        onExit={onExit}
+      />
 
       <section className={styles.center}>
-        <button type="button" className={styles.replayButton} onClick={() => play(question.notes)}>
-          もう一度聴く
-        </button>
+        <ReplayButton onReplay={() => play(question.notes)} />
         {keyName !== null && <p className={styles.keyName}>{keyName}</p>}
         <ol className={styles.slots} aria-label="入力した音">
           {correctMidis.map((_, index) => (
@@ -205,18 +157,18 @@ export function MelodyPracticeScreen({
             </li>
           ))}
         </ol>
-        <div className={styles.result} role="status">
-          {judgement !== null && (
-            <>
-              <p className={judgement.isCorrect ? styles.resultCorrect : styles.resultIncorrect}>
-                {judgement.isCorrect ? '○ 正解' : '× 不正解'}
-              </p>
-              <p className={styles.correctName}>
-                正解: {correctMidis.map((midi) => formatMelodyMidi(midi, notation)).join('・')}
-              </p>
-            </>
-          )}
-        </div>
+        <AnswerResult
+          result={
+            judgement === null
+              ? null
+              : {
+                  isCorrect: judgement.isCorrect,
+                  correctText: correctMidis
+                    .map((midi) => formatMelodyMidi(midi, notation))
+                    .join('・'),
+                }
+          }
+        />
       </section>
 
       <section className={styles.answers}>

@@ -1,45 +1,24 @@
-// ホームのカードに出す出題範囲の要約（SPEC_01「ホーム画面」: 例「5 種類・上行」）
+// ホームのカードに出す出題範囲の要約を，保存された設定から作る（要約の文面は settingsSummary.ts）
 
-import {
-  INTERVAL_DIRECTION_NAMES,
-  validateIntervalSettings,
-} from '../../../quiz/interval/settings.ts'
-import type { IntervalSettings } from '../../../quiz/interval/settings.ts'
-import { validateChordSettings } from '../../../quiz/chord/settings.ts'
-import { validateMelodySettings } from '../../../quiz/melody/settings.ts'
-import { validateNoteSettings } from '../../../quiz/note/settings.ts'
 import type { Training } from '../../../quiz/record.ts'
-import { trainingSettingKey } from '../../../storage/settings.ts'
-import { loadSettingOrDefault } from '../../hooks/useStoredSetting.ts'
+import { loadTrainingSettingsOrDefault } from '../../hooks/useStoredSetting.ts'
 import {
   summarizeChordSettings,
+  summarizeIntervalSettings,
   summarizeMelodySettings,
   summarizeNoteSettings,
 } from '../trainingSettings/settingsSummary.ts'
-
-export function summarizeIntervalSettings(settings: IntervalSettings): string {
-  const directions = settings.directions.map((direction) => INTERVAL_DIRECTION_NAMES[direction])
-  return [`${settings.intervals.length} 種類`, ...directions].join('・')
-}
 
 /** 保存された設定を読んで要約にする */
 export async function loadTrainingSummary(training: Training): Promise<string | null> {
   switch (training) {
     case 'interval':
-      return summarizeIntervalSettings(
-        await loadSettingOrDefault(trainingSettingKey('interval'), validateIntervalSettings),
-      )
+      return summarizeIntervalSettings(await loadTrainingSettingsOrDefault('interval'))
     case 'note':
-      return summarizeNoteSettings(
-        await loadSettingOrDefault(trainingSettingKey('note'), validateNoteSettings),
-      )
+      return summarizeNoteSettings(await loadTrainingSettingsOrDefault('note'))
     case 'chord':
-      return summarizeChordSettings(
-        await loadSettingOrDefault(trainingSettingKey('chord'), validateChordSettings),
-      )
+      return summarizeChordSettings(await loadTrainingSettingsOrDefault('chord'))
     case 'melody':
-      return summarizeMelodySettings(
-        await loadSettingOrDefault(trainingSettingKey('melody'), validateMelodySettings),
-      )
+      return summarizeMelodySettings(await loadTrainingSettingsOrDefault('melody'))
   }
 }

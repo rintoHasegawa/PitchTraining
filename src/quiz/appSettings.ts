@@ -2,6 +2,7 @@
 
 import { NOTE_NOTATIONS } from './music/note.ts'
 import type { NoteNotation } from './music/note.ts'
+import { isOneOf } from './validation.ts'
 
 export type AppSettings = {
   /** 音名の表記（ドレミ／CDE） */
@@ -23,9 +24,7 @@ export function validateAppSettings(value: unknown): AppSettings {
   const notation: unknown = Reflect.get(value, 'notation')
   const autoAdvance: unknown = Reflect.get(value, 'autoAdvance')
   return {
-    notation: NOTE_NOTATIONS.some((n) => n === notation)
-      ? (notation as NoteNotation) // some で NOTE_NOTATIONS の要素であることを確認済み
-      : DEFAULT_APP_SETTINGS.notation,
+    notation: isOneOf(NOTE_NOTATIONS, notation) ? notation : DEFAULT_APP_SETTINGS.notation,
     autoAdvance: typeof autoAdvance === 'boolean' ? autoAdvance : DEFAULT_APP_SETTINGS.autoAdvance,
   }
 }

@@ -75,6 +75,20 @@ async function loadPlayer() {
   return import('./player.ts')
 }
 
+/** 音源を読み込み，音声を開始した状態の player を返す */
+async function startedPlayer() {
+  const player = await loadPlayer()
+  await player.loadSamples()
+  await player.startAudio()
+  return player
+}
+
+/** アプリが裏に回ってから戻る（画面のロック・アプリの切り替えに当たる） */
+function interruptAndReturn() {
+  setVisibility('hidden')
+  setVisibility('visible')
+}
+
 /** 再開を待つ Promise の後続の処理まで進める */
 function flushPromises(): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, 0))
@@ -108,25 +122,19 @@ afterEach(() => {
 
 describe('中断からの復帰（画面のロック・アプリの切り替え）', () => {
   test('アプリが裏に回ると，音声は鳴らせない状態として扱う', async () => {
-    const player = await loadPlayer()
-    await player.loadSamples()
-    await player.startAudio()
+    const player = await startedPlayer()
     expect(player.isAudioRunning()).toBe(true)
 
-    setVisibility('hidden')
-    setVisibility('visible')
+    interruptAndReturn()
 
     expect(player.isAudioRunning()).toBe(false)
   })
 
   test('復帰後に音を鳴らすと，案内を出さずに音声を作り直して鳴らす', async () => {
-    const player = await loadPlayer()
-    await player.loadSamples()
-    await player.startAudio()
+    const player = await startedPlayer()
     const [oldContext] = FakeAudioContext.created
 
-    setVisibility('hidden')
-    setVisibility('visible')
+    interruptAndReturn()
     player.playNotes([NOTE])
     await flushPromises()
 
@@ -139,11 +147,8 @@ describe('中断からの復帰（画面のロック・アプリの切り替え�
   test('タップの外で再開できなかったときは，例外を投げずに鳴らさない', async () => {
     vi.useFakeTimers()
     vi.spyOn(console, 'error').mockImplementation(() => {})
-    const player = await loadPlayer()
-    await player.loadSamples()
-    await player.startAudio()
-    setVisibility('hidden')
-    setVisibility('visible')
+    const player = await startedPlayer()
+    interruptAndReturn()
     FakeAudioContext.canResume = false
 
     expect(() => player.playNotes([NOTE])).not.toThrow()
@@ -154,11 +159,8 @@ describe('中断からの復帰（画面のロック・アプリの切り替え�
   })
 
   test('再開を待つ間に止めた音は，再開した後も鳴らさない', async () => {
-    const player = await loadPlayer()
-    await player.loadSamples()
-    await player.startAudio()
-    setVisibility('hidden')
-    setVisibility('visible')
+    const player = await startedPlayer()
+    interruptAndReturn()
 
     player.playNotes([NOTE])
     player.stopAllNotes()
@@ -168,13 +170,10 @@ describe('中断からの復帰（画面のロック・アプリの切り替え�
   })
 
   test('復帰後にタップで音声を開始すると，音声を作り直して鳴らせるようになる', async () => {
-    const player = await loadPlayer()
-    await player.loadSamples()
-    await player.startAudio()
+    const player = await startedPlayer()
     const [oldContext] = FakeAudioContext.created
 
-    setVisibility('hidden')
-    setVisibility('visible')
+    interruptAndReturn()
     await player.startAudio()
 
     expect(FakeAudioContext.created).toHaveLength(2)
@@ -185,9 +184,7 @@ describe('中断からの復帰（画面のロック・アプリの切り替え�
   })
 
   test('iOS の中断（interrupted）でも，鳴らせない状態として扱う', async () => {
-    const player = await loadPlayer()
-    await player.loadSamples()
-    await player.startAudio()
+    const player = await startedPlayer()
     const [context] = FakeAudioContext.created
 
     context.state = 'interrupted'
@@ -199,9 +196,7 @@ describe('中断からの復帰（画面のロック・アプリの切り替え�
   })
 
   test('中断が無ければ，音声は作り直さない', async () => {
-    const player = await loadPlayer()
-    await player.loadSamples()
-    await player.startAudio()
+    const player = await startedPlayer()
     await player.startAudio()
     expect(FakeAudioContext.created).toHaveLength(1)
   })

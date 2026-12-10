@@ -1,5 +1,7 @@
 import { describe, expect, test } from 'vitest'
 import type { AnswerRecord } from '../record.ts'
+import { makeAnswerRecord } from '../../test/answerRecord.ts'
+import { local } from '../../test/localTime.ts'
 import {
   RECENT_DAYS,
   TREND_DAYS,
@@ -9,21 +11,8 @@ import {
   filterRecentDays,
 } from './period.ts'
 
-// 日時はすべて端末の現地時刻で組み立てる（どのタイムゾーンで実行しても同じ意味になる）
-function local(year: number, month: number, day: number, hour = 0, minute = 0, ms = 0): number {
-  return new Date(year, month - 1, day, hour, minute, 0, ms).getTime()
-}
-
 function record(answeredAt: number, correct = true): AnswerRecord {
-  return {
-    answeredAt,
-    sessionId: 's1',
-    training: 'interval',
-    questionKey: 'P5',
-    answerKey: correct ? 'P5' : 'P4',
-    correct,
-    detail: {},
-  }
+  return makeAnswerRecord({ answeredAt, answerKey: correct ? 'P5' : 'P4', correct })
 }
 
 // 現在時刻: 2026 年 12 月 10 日 8:30（現地時刻）

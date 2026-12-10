@@ -30,6 +30,18 @@ async function group(name: string): Promise<HTMLElement> {
   return screen.findByRole('group', { name })
 }
 
+type User = ReturnType<typeof userEvent.setup>
+
+/** 設定項目（グループ）の中の選択肢を 1 つ押す */
+async function clickOption(
+  user: User,
+  groupName: string,
+  role: 'checkbox' | 'button',
+  name: string,
+): Promise<void> {
+  await user.click(within(await group(groupName)).getByRole(role, { name }))
+}
+
 async function checkedLabels(groupName: string): Promise<string[]> {
   const field = await group(groupName)
   return within(field)
@@ -165,15 +177,9 @@ describe('TrainingSettingsScreen', () => {
 
     test('変更は即時に保存され，開き直しても残る', async () => {
       const first = renderSettings('interval')
-      await first.user.click(
-        within(await group('出題する音程')).getByRole('checkbox', { name: '短 6 度' }),
-      )
-      await first.user.click(
-        within(await group('鳴らし方')).getByRole('checkbox', { name: '下行' }),
-      )
-      await first.user.click(
-        within(await group('音域')).getByRole('button', { name: '広い（C2〜C6）' }),
-      )
+      await clickOption(first.user, '出題する音程', 'checkbox', '短 6 度')
+      await clickOption(first.user, '鳴らし方', 'checkbox', '下行')
+      await clickOption(first.user, '音域', 'button', '広い（C2〜C6）')
 
       reopen(first.unmount, 'interval')
       expect(await checkedLabels('出題する音程')).toEqual([
@@ -190,12 +196,8 @@ describe('TrainingSettingsScreen', () => {
 
     test('「初期設定に戻す」で初期値に戻り，開き直しても初期値のまま', async () => {
       const first = renderSettings('interval')
-      await first.user.click(
-        within(await group('出題する音程')).getByRole('checkbox', { name: '短 6 度' }),
-      )
-      await first.user.click(
-        within(await group('音域')).getByRole('button', { name: '狭い（C4〜C5）' }),
-      )
+      await clickOption(first.user, '出題する音程', 'checkbox', '短 6 度')
+      await clickOption(first.user, '音域', 'button', '狭い（C4〜C5）')
       await first.user.click(screen.getByRole('button', { name: '初期設定に戻す' }))
       expect(await checkedLabels('出題する音程')).not.toContain('短 6 度')
       expect(await pressedLabel('音域')).toBe('ふつう（C3〜C5）')
@@ -299,10 +301,8 @@ describe('TrainingSettingsScreen', () => {
 
     test('変更は即時に保存され，開き直しても残る', async () => {
       const first = renderSettings('note')
-      await first.user.click(
-        within(await group('出題する音')).getByRole('checkbox', { name: 'ド#' }),
-      )
-      await first.user.click(within(await group('基準音')).getByRole('button', { name: 'なし' }))
+      await clickOption(first.user, '出題する音', 'checkbox', 'ド#')
+      await clickOption(first.user, '基準音', 'button', 'なし')
 
       reopen(first.unmount, 'note')
       expect(await checkedLabels('出題する音')).toContain('ド#')
@@ -347,16 +347,10 @@ describe('TrainingSettingsScreen', () => {
 
     test('変更は即時に保存され，開き直しても残る', async () => {
       const first = renderSettings('chord')
-      await first.user.click(
-        within(await group('鳴らし方')).getByRole('checkbox', { name: '分散' }),
-      )
-      await first.user.click(
-        within(await group('転回形')).getByRole('button', { name: '転回形を含む' }),
-      )
+      await clickOption(first.user, '鳴らし方', 'checkbox', '分散')
+      await clickOption(first.user, '転回形', 'button', '転回形を含む')
 
-      await first.user.click(
-        within(await group('構成音の表示（回答後）')).getByRole('button', { name: '表示しない' }),
-      )
+      await clickOption(first.user, '構成音の表示（回答後）', 'button', '表示しない')
 
       reopen(first.unmount, 'chord')
       expect(await checkedLabels('鳴らし方')).toEqual(['同時', '分散'])
@@ -395,11 +389,9 @@ describe('TrainingSettingsScreen', () => {
 
     test('変更は即時に保存され，開き直しても残る', async () => {
       const first = renderSettings('melody')
-      await first.user.click(within(await group('音の数')).getByRole('button', { name: '8 音' }))
-      await first.user.click(within(await group('速さ')).getByRole('button', { name: 'はやい' }))
-      await first.user.click(
-        within(await group('最初の音を表示')).getByRole('button', { name: 'しない' }),
-      )
+      await clickOption(first.user, '音の数', 'button', '8 音')
+      await clickOption(first.user, '速さ', 'button', 'はやい')
+      await clickOption(first.user, '最初の音を表示', 'button', 'しない')
 
       reopen(first.unmount, 'melody')
       expect(await pressedLabel('音の数')).toBe('8 音')
@@ -423,11 +415,9 @@ describe('TrainingSettingsScreen', () => {
 
     test('音階・調・音域の変更は即時に保存され，開き直しても残る', async () => {
       const first = renderSettings('melody')
-      await first.user.click(within(await group('音階')).getByRole('button', { name: '短音階' }))
-      await first.user.click(within(await group('調')).getByRole('button', { name: 'ランダム' }))
-      await first.user.click(
-        within(await group('音域')).getByRole('button', { name: '2 オクターブ' }),
-      )
+      await clickOption(first.user, '音階', 'button', '短音階')
+      await clickOption(first.user, '調', 'button', 'ランダム')
+      await clickOption(first.user, '音域', 'button', '2 オクターブ')
 
       reopen(first.unmount, 'melody')
       expect(await pressedLabel('音階')).toBe('短音階')
@@ -451,8 +441,8 @@ describe('TrainingSettingsScreen', () => {
 
     test('「初期設定に戻す」で音階・調・音域も初期値に戻る', async () => {
       const { user } = renderSettings('melody')
-      await user.click(within(await group('音階')).getByRole('button', { name: '半音階' }))
-      await user.click(within(await group('音域')).getByRole('button', { name: '2 オクターブ' }))
+      await clickOption(user, '音階', 'button', '半音階')
+      await clickOption(user, '音域', 'button', '2 オクターブ')
       await user.click(screen.getByRole('button', { name: '初期設定に戻す' }))
       expect(await pressedLabel('音階')).toBe('長音階')
       expect(await pressedLabel('音域')).toBe('1 オクターブ')
@@ -460,7 +450,7 @@ describe('TrainingSettingsScreen', () => {
 
     test('「初期設定に戻す」で初期値に戻る', async () => {
       const { user } = renderSettings('melody')
-      await user.click(within(await group('音の数')).getByRole('button', { name: '5 音' }))
+      await clickOption(user, '音の数', 'button', '5 音')
       await user.click(screen.getByRole('button', { name: '初期設定に戻す' }))
       expect(await pressedLabel('音の数')).toBe('3 音')
     })
@@ -468,9 +458,7 @@ describe('TrainingSettingsScreen', () => {
 
   test('練習の種類ごとに別々に保存する', async () => {
     const first = renderSettings('interval')
-    await first.user.click(
-      within(await group('音域')).getByRole('button', { name: '広い（C2〜C6）' }),
-    )
+    await clickOption(first.user, '音域', 'button', '広い（C2〜C6）')
     first.unmount()
 
     renderSettings('note')

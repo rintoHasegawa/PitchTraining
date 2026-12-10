@@ -2,6 +2,7 @@
 
 import { buildChordMidis, chordInversionCount } from '../music/chord.ts'
 import type { ChordKey } from '../music/chord.ts'
+import { isSameMidis } from '../music/note.ts'
 import { pickRandom } from '../music/random.ts'
 import type { Random } from '../music/random.ts'
 import { CHORD_ROOT_RANGES, PIANO_RANGE, isInRange } from '../music/range.ts'
@@ -97,10 +98,6 @@ function inversionsOf(chordKey: ChordKey, settings: ChordSettings): number[] {
   return Array.from({ length: chordInversionCount(chordKey) }, (_, inversion) => inversion)
 }
 
-function isSameMidis(a: readonly number[], b: readonly number[]): boolean {
-  return a.length === b.length && a.every((midi, index) => midi === b[index])
-}
-
 /**
  * 設定に沿って和音の問題を 1 つ作る．
  * previous には直前の問題を渡す（同じ問題を 2 問続けて出さないため．最初の問題では null）
@@ -118,6 +115,16 @@ export function generateChordQuestion(
     previous === null
       ? null
       : buildChordMidis(previous.detail.rootMidi, previous.questionKey, previous.detail.inversion)
+  // 根音の候補は転回形と設定だけで決まり，和音の種類には依らないため，転回形ごとに 1 回だけ求める
+  const candidatesByInversion = new Map<number, readonly number[]>()
+  const candidatesOf = (inversion: number): readonly number[] => {
+    let candidates = candidatesByInversion.get(inversion)
+    if (candidates === undefined) {
+      candidates = rootMidiCandidates(inversion, settings)
+      candidatesByInversion.set(inversion, candidates)
+    }
+    return candidates
+  }
   // SPEC_02「出題」: 同じ問題（種類と音の高さの両方が同じ）は 2 問続けて出さない．
   // 直前と同じ和音では直前と同じ音の組を候補から外し，候補が残らない転回形・和音は選ばない
   const choices = settings.chords
@@ -126,7 +133,7 @@ export function generateChordQuestion(
       inversions: inversionsOf(chordKey, settings)
         .map((inversion) => ({
           inversion,
-          rootMidis: rootMidiCandidates(inversion, settings).filter(
+          rootMidis: candidatesOf(inversion).filter(
             (rootMidi) =>
               previousMidis === null ||
               previousKey !== chordKey ||
