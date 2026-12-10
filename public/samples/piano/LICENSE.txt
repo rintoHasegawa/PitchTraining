@@ -1,0 +1,10 @@
+Piano samples: Salamander Grand Piano V3
+Author: Alexander Holm
+License: Creative Commons Attribution 3.0 Unported (CC BY 3.0)
+https://creativecommons.org/licenses/by/3.0/
+Original: https://archive.org/details/SalamanderGrandPianoV3
+
+The MP3 files in this folder were taken from the Tone.js audio repository
+(https://github.com/Tonejs/audio, salamander/), which redistributes a subset
+of the Salamander Grand Piano samples (one sample every minor third).
+File names use "s" for sharp (Ds4 = D#4).
