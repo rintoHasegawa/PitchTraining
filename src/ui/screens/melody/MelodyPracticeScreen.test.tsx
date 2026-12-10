@@ -1,4 +1,4 @@
-import { cleanup, render, screen, within } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 
@@ -79,6 +79,22 @@ function otherName(name: string): string {
   const other = NOTE_NAMES.find((candidate) => candidate !== name)
   if (other === undefined) throw new Error('別の音がありません')
   return other
+}
+
+type User = ReturnType<typeof userEvent.setup>
+
+/** 音名ボタンを渡した順にタップする */
+async function tapNotes(user: User, names: readonly string[]): Promise<void> {
+  for (const name of names) {
+    await user.click(screen.getByRole('button', { name }))
+  }
+}
+
+/** 表示済みの 1 音目に続けて残りの音を正しく入力し，回答を確定させる．問題の音名の並びを返す */
+async function answerCorrectly(user: User): Promise<string[]> {
+  const names = questionNames()
+  await tapNotes(user, names.slice(1))
+  return names
 }
 
 /** 入力した音の表示（位置ごとの文字列） */
@@ -223,34 +239,27 @@ describe('MelodyPracticeScreen', () => {
     test('全部正しく入力すると，その時点で「○ 正解」になり正答数が増える', async () => {
       const user = userEvent.setup()
       renderMelody()
-      const names = questionNames()
-      await user.click(screen.getByRole('button', { name: names[1] }))
-      await user.click(screen.getByRole('button', { name: names[2] }))
+      await answerCorrectly(user)
       expect(screen.getByRole('status')).toHaveTextContent('○ 正解')
       expect(screen.getByText('正解 1 / 1')).toBeInTheDocument()
     })
 
-    test('回答した直後に問題のメロディをもう一度鳴らす（正解・不正解とも）', async () => {
-      for (const isCorrect of [true, false]) {
-        const user = userEvent.setup()
-        renderMelody()
-        const questionNotes = lastPlayedNotes()
-        const names = questionNames()
-        await user.click(screen.getByRole('button', { name: names[1] }))
-        await user.click(
-          screen.getByRole('button', { name: isCorrect ? names[2] : otherName(names[2]) }),
-        )
-        expect(lastPlayedNotes()).toEqual(questionNotes)
-        cleanup()
-      }
+    test.each([
+      { label: '正解', isCorrect: true },
+      { label: '不正解', isCorrect: false },
+    ])('回答した直後に問題のメロディをもう一度鳴らす（$label）', async ({ isCorrect }) => {
+      const user = userEvent.setup()
+      renderMelody()
+      const questionNotes = lastPlayedNotes()
+      const names = questionNames()
+      await tapNotes(user, [names[1], isCorrect ? names[2] : otherName(names[2])])
+      expect(lastPlayedNotes()).toEqual(questionNotes)
     })
 
     test('全部合っていれば，すべての位置に「○」を付ける', async () => {
       const user = userEvent.setup()
       renderMelody()
-      const names = questionNames()
-      await user.click(screen.getByRole('button', { name: names[1] }))
-      await user.click(screen.getByRole('button', { name: names[2] }))
+      const names = await answerCorrectly(user)
       expect(slotTexts()).toEqual(names.map((name) => `○ ${name}`))
     })
 
@@ -258,8 +267,7 @@ describe('MelodyPracticeScreen', () => {
       const user = userEvent.setup()
       renderMelody()
       const names = questionNames()
-      await user.click(screen.getByRole('button', { name: names[1] }))
-      await user.click(screen.getByRole('button', { name: otherName(names[2]) }))
+      await tapNotes(user, [names[1], otherName(names[2])])
       expect(screen.getByRole('status')).toHaveTextContent('× 不正解')
       expect(screen.getByText('正解 0 / 1')).toBeInTheDocument()
     })
@@ -269,8 +277,7 @@ describe('MelodyPracticeScreen', () => {
       renderMelody()
       const names = questionNames()
       const wrong = otherName(names[1])
-      await user.click(screen.getByRole('button', { name: wrong }))
-      await user.click(screen.getByRole('button', { name: names[2] }))
+      await tapNotes(user, [wrong, names[2]])
       expect(slotTexts()).toEqual([`○ ${names[0]}`, `× ${wrong}`, `○ ${names[2]}`])
     })
 
@@ -278,17 +285,14 @@ describe('MelodyPracticeScreen', () => {
       const user = userEvent.setup()
       renderMelody()
       const names = questionNames()
-      await user.click(screen.getByRole('button', { name: otherName(names[1]) }))
-      await user.click(screen.getByRole('button', { name: names[2] }))
+      await tapNotes(user, [otherName(names[1]), names[2]])
       expect(screen.getByRole('status')).toHaveTextContent(`正解: ${names.join('・')}`)
     })
 
     test('回答後は「1 つ消す」の代わりに「次へ」を出す', async () => {
       const user = userEvent.setup()
       renderMelody()
-      const names = questionNames()
-      await user.click(screen.getByRole('button', { name: names[1] }))
-      await user.click(screen.getByRole('button', { name: names[2] }))
+      await answerCorrectly(user)
       expect(screen.queryByRole('button', { name: '1 つ消す' })).not.toBeInTheDocument()
       expect(screen.getByRole('button', { name: '次へ' })).toBeInTheDocument()
     })
@@ -296,9 +300,7 @@ describe('MelodyPracticeScreen', () => {
     test('回答した結果を，入力した音の並びとともに記録に渡す', async () => {
       const user = userEvent.setup()
       const { onAnswered } = renderMelody()
-      const names = questionNames()
-      await user.click(screen.getByRole('button', { name: names[1] }))
-      await user.click(screen.getByRole('button', { name: names[2] }))
+      await answerCorrectly(user)
       expect(onAnswered).toHaveBeenCalledWith(
         expect.objectContaining({ questionKey: 'len3', correct: true }),
       )
@@ -309,9 +311,7 @@ describe('MelodyPracticeScreen', () => {
     test('回答後に音名ボタンをタップすると，その音が鳴る', async () => {
       const user = userEvent.setup()
       renderMelody()
-      const names = questionNames()
-      await user.click(screen.getByRole('button', { name: names[1] }))
-      await user.click(screen.getByRole('button', { name: names[2] }))
+      await answerCorrectly(user)
       await user.click(screen.getByRole('button', { name: '高いド' }))
       expect(lastPlayedNotes()?.map((note) => note.midi)).toEqual([72])
     })
@@ -320,8 +320,7 @@ describe('MelodyPracticeScreen', () => {
       const user = userEvent.setup()
       renderMelody()
       const names = questionNames()
-      await user.click(screen.getByRole('button', { name: names[1] }))
-      await user.click(screen.getByRole('button', { name: otherName(names[2]) }))
+      await tapNotes(user, [names[1], otherName(names[2])])
       const slotsAfterAnswer = slotTexts()
       await user.click(screen.getByRole('button', { name: names[2] }))
       expect(slotTexts()).toEqual(slotsAfterAnswer)
@@ -332,9 +331,7 @@ describe('MelodyPracticeScreen', () => {
     test('「次へ」で次のメロディが鳴り，入力欄が最初の音だけの状態に戻る', async () => {
       const user = userEvent.setup()
       renderMelody()
-      const names = questionNames()
-      await user.click(screen.getByRole('button', { name: names[1] }))
-      await user.click(screen.getByRole('button', { name: names[2] }))
+      const names = await answerCorrectly(user)
       await user.click(screen.getByRole('button', { name: '次へ' }))
       const nextNames = questionNames()
       expect(nextNames).not.toEqual(names)
