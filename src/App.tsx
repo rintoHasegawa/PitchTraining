@@ -104,7 +104,11 @@ async function loadPracticeSetup(training: Training): Promise<PracticeSetup> {
         trainingSettingKey('interval'),
         validateIntervalSettings,
       )
-      return { training, definition: createIntervalPractice(settings, random), appSettings }
+      return {
+        training,
+        definition: createIntervalPractice(settings, random, appSettings.notation),
+        appSettings,
+      }
     }
     case 'note': {
       const settings = await loadSettingOrDefault(trainingSettingKey('note'), validateNoteSettings)
@@ -119,7 +123,11 @@ async function loadPracticeSetup(training: Training): Promise<PracticeSetup> {
         trainingSettingKey('chord'),
         validateChordSettings,
       )
-      return { training, definition: createChordPractice(settings, random), appSettings }
+      return {
+        training,
+        definition: createChordPractice(settings, random, appSettings.notation),
+        appSettings,
+      }
     }
     case 'melody': {
       const settings = await loadSettingOrDefault(

@@ -7,6 +7,7 @@ describe('DEFAULT_INTERVAL_SETTINGS', () => {
       intervals: ['M2', 'M3', 'P4', 'P5', 'P8'],
       directions: ['ascending'],
       range: 'normal',
+      showNoteNames: true,
     })
   })
 })
@@ -17,6 +18,7 @@ describe('validateIntervalSettings', () => {
       intervals: ['m2', 'A4', 'M7'],
       directions: ['descending', 'harmonic'],
       range: 'wide',
+      showNoteNames: false,
     }
     expect(validateIntervalSettings(settings)).toEqual(settings)
   })
@@ -57,6 +59,7 @@ describe('validateIntervalSettings', () => {
       intervals: DEFAULT_INTERVAL_SETTINGS.intervals,
       directions: ['harmonic'],
       range: 'narrow',
+      showNoteNames: true,
     })
   })
 
@@ -90,7 +93,12 @@ describe('validateIntervalSettings', () => {
       directions: [],
       range: 'wide',
     })
-    expect(result).toEqual({ intervals: ['m2', 'M2'], directions: ['ascending'], range: 'wide' })
+    expect(result).toEqual({
+      intervals: ['m2', 'M2'],
+      directions: ['ascending'],
+      range: 'wide',
+      showNoteNames: true,
+    })
   })
 
   test('選択肢に無い鳴らし方だけなら初期値に戻す', () => {
@@ -109,6 +117,29 @@ describe('validateIntervalSettings', () => {
       directions: ['harmonic'],
       range: 'huge',
     })
-    expect(result).toEqual({ intervals: ['m2', 'M2'], directions: ['harmonic'], range: 'normal' })
+    expect(result).toEqual({
+      intervals: ['m2', 'M2'],
+      directions: ['harmonic'],
+      range: 'normal',
+      showNoteNames: true,
+    })
+  })
+})
+
+describe('validateIntervalSettings の音名の表示', () => {
+  test('真偽値でなければ初期値（表示する）に戻す', () => {
+    const settings = validateIntervalSettings({
+      ...DEFAULT_INTERVAL_SETTINGS,
+      showNoteNames: 'yes',
+    })
+    expect(settings.showNoteNames).toBe(true)
+  })
+
+  test('「表示しない」は保存した値のまま使う', () => {
+    const settings = validateIntervalSettings({
+      ...DEFAULT_INTERVAL_SETTINGS,
+      showNoteNames: false,
+    })
+    expect(settings.showNoteNames).toBe(false)
   })
 })

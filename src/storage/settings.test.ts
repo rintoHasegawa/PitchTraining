@@ -42,6 +42,7 @@ describe('loadSetting / saveSetting', () => {
       intervals: ['m2', 'P8'],
       directions: ['descending', 'harmonic'],
       range: 'wide',
+      showNoteNames: false,
     }
     await saveSetting('training:interval', settings)
     expect(await loadSetting('training:interval', validateIntervalSettings)).toEqual(settings)
@@ -89,6 +90,7 @@ describe('loadSetting / saveSetting', () => {
       intervals: ['m3', 'M6'],
       directions: ['ascending', 'harmonic'],
       range: DEFAULT_INTERVAL_SETTINGS.range,
+      showNoteNames: DEFAULT_INTERVAL_SETTINGS.showNoteNames,
     })
   })
 
@@ -102,6 +104,7 @@ describe('loadSetting / saveSetting', () => {
       intervals: DEFAULT_INTERVAL_SETTINGS.intervals,
       directions: ['descending'],
       range: 'wide',
+      showNoteNames: DEFAULT_INTERVAL_SETTINGS.showNoteNames,
     })
   })
 

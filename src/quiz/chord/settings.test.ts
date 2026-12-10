@@ -8,6 +8,7 @@ describe('DEFAULT_CHORD_SETTINGS', () => {
       directions: ['harmonic'],
       inversionMode: 'rootPosition',
       range: 'normal',
+      showNoteNames: true,
     })
   })
 })
@@ -19,6 +20,7 @@ describe('validateChordSettings', () => {
       directions: ['harmonic', 'arpeggio'],
       inversionMode: 'withInversions',
       range: 'narrow',
+      showNoteNames: false,
     }
     expect(validateChordSettings(settings)).toEqual(settings)
   })
@@ -57,6 +59,7 @@ describe('validateChordSettings', () => {
       directions: ['arpeggio'],
       inversionMode: 'withInversions',
       range: 'narrow',
+      showNoteNames: true,
     })
   })
 
@@ -97,5 +100,17 @@ describe('validateChordSettings', () => {
       chords: ['maj', 'min'],
       range: 'normal',
     })
+  })
+})
+
+describe('validateChordSettings の構成音の表示', () => {
+  test('真偽値でなければ初期値（表示する）に戻す', () => {
+    const settings = validateChordSettings({ ...DEFAULT_CHORD_SETTINGS, showNoteNames: 1 })
+    expect(settings.showNoteNames).toBe(true)
+  })
+
+  test('「表示しない」は保存した値のまま使う', () => {
+    const settings = validateChordSettings({ ...DEFAULT_CHORD_SETTINGS, showNoteNames: false })
+    expect(settings.showNoteNames).toBe(false)
   })
 })

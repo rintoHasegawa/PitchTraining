@@ -31,4 +31,6 @@ export type PracticeDefinition<Q extends PracticeQuestion<K>, K extends string> 
   readonly judge: (question: Q, answerKey: K) => boolean
   /** 回答後に選択肢をタップしたときに鳴らす音（聴き比べ用） */
   readonly optionNotes: (question: Q, answerKey: K) => readonly ScheduledNote[]
+  /** 回答後に正解の下に添える補足（和音の構成音等）．無ければ null */
+  readonly answerNote?: (question: Q) => string | null
 }
