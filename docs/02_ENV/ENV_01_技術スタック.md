@@ -26,11 +26,12 @@
 | データ保存 | IndexedDB（Dexie） | 回答ごとの記録を端末内に蓄積し，練習別・問題別に集計できる．設定値も同じ場所に保存する |
 | スタイル | CSS Modules | 追加の依存が無く，コンポーネントごとにスタイルを閉じ込められる |
 | 単体テスト | Vitest ＋ React Testing Library | Vite と設定を共有でき，出題ロジック・集計ロジックを高速に検証できる |
-| lint・整形 | ESLint ＋ Prettier | TypeScript・React の標準的な構成 |
+| 動作確認 | Playwright（WebKit・Chromium） | Claude がヘッドレスブラウザでアプリを操作し，人間の確認範囲を減らす．WebKit は iPhone の Safari と同系統のエンジン |
+| lint・整形 | oxlint ＋ Prettier | oxlint は Vite の公式テンプレートが標準で採用しており，設定が少なく高速 |
 | パッケージ管理 | npm | Node.js に付属し，追加の導入が要らない |
-| 実行環境（開発） | Node.js（現行の LTS） | バージョンは環境構築時に確定し，Dev Container で固定する |
+| 実行環境（開発） | Node.js 24 | `.nvmrc` と Dev Container で固定する |
 
-※ 各ライブラリのバージョンは環境構築（プロジェクト初期化）の時点の最新安定版を採用し，`package.json` と `package-lock.json` を正とする．
+※ 各ライブラリのバージョンは環境構築（プロジェクト初期化）の時点の最新安定版を採用し，`package.json` と `package-lock.json` を正とする．立ち上げ時点の主なバージョンは TypeScript 7.0，Vite 8.4，React 19.3，vite-plugin-pwa 2.0，Dexie 4.4，Vitest 5.1．
 
 ## 音の再生 (Audio)
 
@@ -48,7 +49,7 @@
 | ホスト | Windows ＋ WSL2（リポジトリは WSL2 側のファイルシステムに置く） |
 | コンテナ | Dev Containers（Docker Desktop または WSL2 上の Docker） |
 | エディタ | VS Code ＋ Dev Containers 拡張 |
-| コンテナの中身 | Node.js（LTS），git，gh，Python 3（Claude Code のフック用） |
+| コンテナの中身 | Node.js 24，git，gh，Python 3（Claude Code のフック用），Claude Code |
 
 ## 公開・CI (Hosting & CI)
 
@@ -70,4 +71,3 @@
 | Tone.js | 高機能だが，使うのは単音・和音・短いフレーズの再生だけで，容量に見合わない |
 | 電子音のみ（音源ファイル無し） | 同梱物が不要で軽いが，実際の楽器と聞こえ方が離れる |
 | localStorage のみ | 回答ごとの記録が増えると集計しにくい．容量の上限も小さい |
-| E2E テスト（Playwright）の同時導入 | 立ち上げ時点では単体テストで足りる．Claude による動作確認（検証プロファイル）を使う場合に導入を検討する |

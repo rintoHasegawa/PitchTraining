@@ -1,0 +1,25 @@
+{
+  "name": "PitchTraining",
+  "image": "mcr.microsoft.com/devcontainers/typescript-node:24",
+  "features": {
+    "ghcr.io/devcontainers/features/github-cli:1": {},
+    "ghcr.io/devcontainers/features/python:1": { "version": "os-provided" },
+    "ghcr.io/anthropics/devcontainer-features/claude-code:1": {}
+  },
+  "postCreateCommand": "npm ci && npx playwright install --with-deps chromium webkit",
+  "forwardPorts": [5173, 4173],
+  "portsAttributes": {
+    "5173": { "label": "開発サーバー (vite)" },
+    "4173": { "label": "プレビュー (vite preview)" }
+  },
+  "customizations": {
+    "vscode": {
+      "extensions": ["oxc.oxc-vscode", "esbenp.prettier-vscode", "vitest.explorer"],
+      "settings": {
+        "editor.defaultFormatter": "esbenp.prettier-vscode",
+        "editor.formatOnSave": true,
+        "[markdown]": { "editor.formatOnSave": false }
+      }
+    }
+  }
+}
