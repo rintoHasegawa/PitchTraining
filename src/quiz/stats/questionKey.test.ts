@@ -87,6 +87,23 @@ describe('calculateQuestionKeyStats', () => {
     expect(calculateQuestionKeyStats(records).map((s) => s.questionKey)).toEqual(['M3', 'P5'])
   })
 
+  test('回答数 5 回未満のキーは，記録の並びのどこにあっても末尾に置く', () => {
+    const records = [
+      ...answers('P5', 5, 0), // 1.0
+      ...answers('P4', 0, 3), // null
+      ...answers('m6', 2, 3), // 0.4
+      ...answers('M7', 0, 2), // null
+    ]
+    const keys = calculateQuestionKeyStats(records).map((s) => s.questionKey)
+    expect(keys.slice(0, 2)).toEqual(['m6', 'P5'])
+    expect(keys.slice(2).sort()).toEqual(['M7', 'P4'])
+  })
+
+  test('同じ正答率なら，キーの文字列順が後でも回答数の多い方を先にする', () => {
+    const records = [...answers('M3', 1, 4), ...answers('m6', 2, 8)] // どちらも 0.2
+    expect(calculateQuestionKeyStats(records).map((s) => s.questionKey)).toEqual(['m6', 'M3'])
+  })
+
   test('正答率も回答数も同じなら正解のキーの文字列順', () => {
     const records = [...answers('P5', 2, 3), ...answers('M3', 2, 3), ...answers('m6', 2, 3)]
     const keys = calculateQuestionKeyStats(records).map((s) => s.questionKey)

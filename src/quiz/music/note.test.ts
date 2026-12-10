@@ -2,6 +2,7 @@ import { describe, expect, test } from 'vitest'
 import {
   PITCH_CLASSES,
   formatPitchClass,
+  isSameMidis,
   midiToNoteName,
   midiToOctave,
   midiToPitchClass,
@@ -37,6 +38,11 @@ describe('midiToNoteName', () => {
     expect(midiToNoteName(72)).toBe('C5')
   })
 
+  test('MIDI ノート番号の両端（0・127）は変換できる', () => {
+    expect(midiToNoteName(0)).toBe('C-1')
+    expect(midiToNoteName(127)).toBe('G9')
+  })
+
   test('MIDI ノート番号の範囲外・整数でない値は例外になる', () => {
     expect(() => midiToNoteName(-1)).toThrow()
     expect(() => midiToNoteName(128)).toThrow()
@@ -45,6 +51,13 @@ describe('midiToNoteName', () => {
 })
 
 describe('midiToPitchClass / midiToOctave', () => {
+  test('MIDI ノート番号の範囲外・整数でない値は例外になる', () => {
+    for (const midi of [-1, 128, 60.5]) {
+      expect(() => midiToPitchClass(midi)).toThrow()
+      expect(() => midiToOctave(midi)).toThrow()
+    }
+  })
+
   test('オクターブが違っても音名は同じになる', () => {
     expect(midiToPitchClass(36)).toBe('C')
     expect(midiToPitchClass(60)).toBe('C')
@@ -75,12 +88,19 @@ describe('noteNameToMidi', () => {
     }
   })
 
+  test('MIDI ノート番号の範囲（0〜127）を外れる音名は例外になる', () => {
+    expect(() => noteNameToMidi('G#9')).toThrow()
+    expect(() => noteNameToMidi('B-2')).toThrow()
+  })
+
   test('不正な音名は例外になる', () => {
     expect(() => noteNameToMidi('H4')).toThrow()
     expect(() => noteNameToMidi('C')).toThrow()
     expect(() => noteNameToMidi('E#4')).toThrow()
     expect(() => noteNameToMidi('Db4')).toThrow()
     expect(() => noteNameToMidi('')).toThrow()
+    expect(() => noteNameToMidi('xC4')).toThrow()
+    expect(() => noteNameToMidi('C4x')).toThrow()
   })
 })
 
@@ -107,5 +127,25 @@ describe('formatPitchClass', () => {
     }
     const solfege = PITCH_CLASSES.map((pc) => formatPitchClass(pc, 'solfege'))
     expect(new Set(solfege).size).toBe(12)
+  })
+})
+
+describe('isSameMidis', () => {
+  test('同じ音が同じ順に並んでいれば true', () => {
+    expect(isSameMidis([60, 64, 67], [60, 64, 67])).toBe(true)
+    expect(isSameMidis([], [])).toBe(true)
+  })
+
+  test('1 音でも違えば false', () => {
+    expect(isSameMidis([60, 64, 67], [60, 63, 67])).toBe(false)
+  })
+
+  test('順番が違えば false', () => {
+    expect(isSameMidis([60, 64], [64, 60])).toBe(false)
+  })
+
+  test('音の数が違えば false（前の部分が同じでも）', () => {
+    expect(isSameMidis([60, 64], [60, 64, 67])).toBe(false)
+    expect(isSameMidis([60, 64, 67], [60, 64])).toBe(false)
   })
 })
