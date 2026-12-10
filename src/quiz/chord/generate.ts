@@ -115,6 +115,16 @@ export function generateChordQuestion(
     previous === null
       ? null
       : buildChordMidis(previous.detail.rootMidi, previous.questionKey, previous.detail.inversion)
+  // 根音の候補は転回形と設定だけで決まり，和音の種類には依らないため，転回形ごとに 1 回だけ求める
+  const candidatesByInversion = new Map<number, readonly number[]>()
+  const candidatesOf = (inversion: number): readonly number[] => {
+    let candidates = candidatesByInversion.get(inversion)
+    if (candidates === undefined) {
+      candidates = rootMidiCandidates(inversion, settings)
+      candidatesByInversion.set(inversion, candidates)
+    }
+    return candidates
+  }
   // SPEC_02「出題」: 同じ問題（種類と音の高さの両方が同じ）は 2 問続けて出さない．
   // 直前と同じ和音では直前と同じ音の組を候補から外し，候補が残らない転回形・和音は選ばない
   const choices = settings.chords
@@ -123,7 +133,7 @@ export function generateChordQuestion(
       inversions: inversionsOf(chordKey, settings)
         .map((inversion) => ({
           inversion,
-          rootMidis: rootMidiCandidates(inversion, settings).filter(
+          rootMidis: candidatesOf(inversion).filter(
             (rootMidi) =>
               previousMidis === null ||
               previousKey !== chordKey ||
