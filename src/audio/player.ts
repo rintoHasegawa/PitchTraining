@@ -21,6 +21,8 @@ const activeSources = new Set<AudioBufferSourceNode>()
 // iOS では画面のロックやアプリの切り替えで音声が中断され，復帰後も state が 'running' のまま
 // 音が出なくなることがある．中断の可能性があったら AudioContext を作り直す（音源の AudioBuffer は使い回せる）
 let isContextStale = false
+// 音声の再開を待ってから鳴らす要求の番号．新しく鳴らす・止めるたびに進め，古い要求の音を鳴らさない
+let playRequestId = 0
 
 function markContextStale(): void {
   isContextStale = true
@@ -101,7 +103,7 @@ export function areSamplesLoaded(): boolean {
   return sampleBuffers !== null
 }
 
-/** 音声が鳴らせる状態か（false のときは「タップして音を有効にする」を出す） */
+/** 音声が鳴らせる状態か */
 export function isAudioRunning(): boolean {
   return audioContext !== null && !isContextStale && isRunning(audioContext)
 }
@@ -163,23 +165,48 @@ export async function startAudio(): Promise<void> {
 }
 
 /**
- * 音を鳴らす．startSec は呼び出した時点からの秒数．
- * 音源の読み込み前に呼ぶのはプログラムの誤り．音声が開始されていなければ AudioStartError を投げる
+ * 音を鳴らす．startSec は鳴り始めた時点からの秒数．
+ * 音声が止まっていれば再開してから鳴らす．iOS はタップの処理の中でないと再開できないため，
+ * タップの外では鳴らないことがある（その場合は「もう一度聴く」等のタップで鳴る）．
+ * 音源の読み込み前に呼ぶのはプログラムの誤り．Web Audio API が使えなければ AudioStartError を投げる
  */
 export function playNotes(notes: readonly ScheduledNote[]): void {
-  if (sampleBuffers === null || audioContext === null || masterGain === null) {
+  if (sampleBuffers === null) {
     throw new Error('音源の読み込みが終わる前に再生しようとしました')
   }
   if (isContextStale) {
-    // 中断から復帰した後は，タップで startAudio を呼んで作り直してもらう
-    throw new AudioStartError('音声が中断されました')
+    // 中断から復帰した後は，専用の案内を出さずに，このタップで音声を作り直す
+    enablePlaybackSession()
+    discardStaleContext()
   }
-  if (!isRunning(audioContext)) {
-    throw new AudioStartError(`音声が開始されていません（状態: ${audioContext.state}）`)
+  // 作り直しで古い音を止めると番号が進むため，番号は作り直した後に取る
+  const requestId = ++playRequestId
+  const context = getContext()
+  if (isRunning(context)) {
+    scheduleNotes(context, notes)
+    return
   }
-  const context = audioContext
-  const output = masterGain
+  // 消音スイッチへの対処と resume は，タップの処理の中で同期的に呼ぶ必要がある
+  enablePlaybackSession()
+  withTimeout(context.resume(), RESUME_TIMEOUT_MS).then(
+    () => {
+      // 待つ間に別の音を鳴らした・止めた，または作り直した場合は鳴らさない
+      if (requestId !== playRequestId || context !== audioContext || !isRunning(context)) return
+      scheduleNotes(context, notes)
+    },
+    (error: unknown) => {
+      // タップの外で呼ばれた場合は再開できないのが通常．次のタップで鳴らし直せるため記録だけする
+      console.error('音声を再開できませんでした', error)
+    },
+  )
+}
+
+function scheduleNotes(context: AudioContext, notes: readonly ScheduledNote[]): void {
   const buffers = sampleBuffers
+  const output = masterGain
+  if (buffers === null || output === null) {
+    throw new Error('音声の準備が終わる前に再生しようとしました')
+  }
   const nowSec = context.currentTime
   for (const note of notes) {
     const playback = planNotePlayback(note, nowSec)
@@ -209,6 +236,8 @@ export function playNotes(notes: readonly ScheduledNote[]): void {
 
 /** 鳴っている音・鳴らす予定の音をすべて止める（「もう一度聴く」「次へ」で前の音を残さないため） */
 export function stopAllNotes(): void {
+  // 再開を待っている音も鳴らさない
+  playRequestId++
   for (const source of activeSources) {
     // 古い Safari は止め直すと例外を投げる．1 つ失敗しても残りの音は止めたいため，記録して続ける
     try {

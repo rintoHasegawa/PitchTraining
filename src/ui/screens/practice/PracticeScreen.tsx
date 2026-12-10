@@ -1,10 +1,9 @@
-import { useEffect, useEffectEvent, useReducer, useState } from 'react'
+import { useEffect, useEffectEvent, useReducer } from 'react'
 
 import { AudioStartError } from '../../../audio/errors.ts'
-import { isAudioRunning, playNotes, stopAllNotes } from '../../../audio/player.ts'
+import { playNotes, stopAllNotes } from '../../../audio/player.ts'
 import { totalDurationSec } from '../../../quiz/music/scheduledNote.ts'
 import type { ScheduledNote } from '../../../quiz/music/scheduledNote.ts'
-import { AudioStartNotice } from '../../components/AudioStartNotice.tsx'
 import { ErrorNotice } from '../../components/ErrorNotice.tsx'
 import type { AnsweredResult, PracticeDefinition, PracticeQuestion } from './practiceDefinition.ts'
 import { createPracticeState, practiceReducer } from './practiceReducer.ts'
@@ -26,18 +25,16 @@ function optionColumnsClass(optionCount: number): string {
   return styles.columns4
 }
 
-/** 前の音を止めてから鳴らす．音声が止まっていて鳴らせなかったときは false */
-function tryPlay(notes: readonly ScheduledNote[]): boolean {
+/** 前の音を止めてから鳴らす */
+function play(notes: readonly ScheduledNote[]): void {
   // 前の音を残さない（もう一度聴く・聴き比べ・次へで音が重ならないように）
   stopAllNotes()
   try {
     playNotes(notes)
-    return true
   } catch (error) {
     if (!(error instanceof AudioStartError)) throw error
-    // iOS ではアプリを裏に回すと音声が止まることがある．タップで開始し直してもらう
+    // Web Audio API が使えない端末．練習の操作は続けられるようにする
     console.error('音を再生できませんでした', error)
-    return false
   }
 }
 
@@ -66,13 +63,7 @@ export function PracticeScreen<Q extends PracticeQuestion<K>, K extends string>(
   const [state, dispatch] = useReducer(practiceReducer<Q, K>, definition, (initial) =>
     createPracticeState<Q, K>(initial.generate(null)),
   )
-  // 画面を開いた時点で音声が止まっていれば，最初から「タップして音を有効にする」を出す
-  const [needsAudioStart, setNeedsAudioStart] = useState(() => !isAudioRunning())
   const { question, answer } = state
-
-  function play(notes: readonly ScheduledNote[]) {
-    if (!tryPlay(notes)) setNeedsAudioStart(true)
-  }
 
   function advance() {
     const next = definition.generate(question)
@@ -99,23 +90,15 @@ export function PracticeScreen<Q extends PracticeQuestion<K>, K extends string>(
     play(definition.optionNotes(question, key))
   }
 
-  function handleAudioStarted() {
-    setNeedsAudioStart(false)
-    play(question.notes)
-  }
-
   // SPEC_01「1 問の流れ」: 1 問目の音は画面を開いた時点で自動で鳴らす
-  // 鳴らせない場合は needsAudioStart の初期値で案内を出しているため，ここでは状態を変えない
-  const playFirstQuestion = useEffectEvent(() => {
-    if (!needsAudioStart) tryPlay(question.notes)
-  })
+  // 鳴らせなかった場合は「もう一度聴く」のタップで鳴らせる
+  const playFirstQuestion = useEffectEvent(() => play(question.notes))
   useEffect(() => {
     playFirstQuestion()
     return () => stopAllNotes()
   }, [])
 
-  // 「タップして音を有効にする」を出している間は，聴いていない次の問題へ進まないよう自動で進まない
-  const isWaitingAutoAdvance = isAutoAdvance && answer?.isCorrect === true && !needsAudioStart
+  const isWaitingAutoAdvance = isAutoAdvance && answer?.isCorrect === true
   const autoAdvance = useEffectEvent(() => advance())
   const autoAdvanceDelay = autoAdvanceDelayMs(question.notes)
   useEffect(() => {
@@ -149,7 +132,6 @@ export function PracticeScreen<Q extends PracticeQuestion<K>, K extends string>(
           hint="練習は続けられますが，この回の記録は成績に残らないことがあります"
         />
       )}
-      {needsAudioStart && <AudioStartNotice onStarted={handleAudioStarted} />}
 
       <section className={styles.center}>
         <button type="button" className={styles.replayButton} onClick={() => play(question.notes)}>
