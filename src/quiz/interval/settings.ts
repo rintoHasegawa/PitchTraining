@@ -21,6 +21,8 @@ export type IntervalSettings = {
   /** 鳴らし方（1 つ以上．複数のときは問題ごとにランダムに選ぶ） */
   readonly directions: readonly IntervalDirection[]
   readonly range: RangeKey
+  /** 回答後に 2 音の音名を表示するか */
+  readonly showNoteNames: boolean
 }
 
 /** 出題する音程の最小数（SPEC_02「音程」: 2 つ以上） */
@@ -31,6 +33,7 @@ export const DEFAULT_INTERVAL_SETTINGS: IntervalSettings = {
   intervals: ['M2', 'M3', 'P4', 'P5', 'P8'],
   directions: ['ascending'],
   range: 'normal',
+  showNoteNames: true,
 }
 
 function isIntervalDirection(value: unknown): value is IntervalDirection {
@@ -78,9 +81,12 @@ export function validateIntervalSettings(value: unknown): IntervalSettings {
     MIN_DIRECTION_COUNT,
   )
   const range = getField(value, 'range')
+  const showNoteNames = getField(value, 'showNoteNames')
   return {
     intervals: intervals ?? DEFAULT_INTERVAL_SETTINGS.intervals,
     directions: directions ?? DEFAULT_INTERVAL_SETTINGS.directions,
     range: isRangeKey(range) ? range : DEFAULT_INTERVAL_SETTINGS.range,
+    showNoteNames:
+      typeof showNoteNames === 'boolean' ? showNoteNames : DEFAULT_INTERVAL_SETTINGS.showNoteNames,
   }
 }

@@ -13,6 +13,8 @@ import type { ChordRootRangeKey } from '../../../quiz/music/range.ts'
 import { formatChordOption } from '../practice/chordPractice.ts'
 import { CheckboxField, ChoiceField, SettingsFieldList } from './SettingsFields.tsx'
 
+const SHOW_NOTE_NAMES_OPTIONS = [true, false] as const
+
 // 鳴らし方は 1 つ以上（SPEC_02「和音の種類」: 複数選択可）
 const MIN_DIRECTION_COUNT = 1
 
@@ -59,6 +61,13 @@ export function ChordSettingsForm({ settings, onChange }: ChordSettingsFormProps
         value={settings.range}
         optionLabel={rangeLabel}
         onChange={(range) => onChange({ ...settings, range })}
+      />
+      <ChoiceField
+        legend="構成音の表示（回答後）"
+        options={SHOW_NOTE_NAMES_OPTIONS}
+        value={settings.showNoteNames}
+        optionLabel={(showNoteNames) => (showNoteNames ? '表示する' : '表示しない')}
+        onChange={(showNoteNames) => onChange({ ...settings, showNoteNames })}
       />
     </SettingsFieldList>
   )

@@ -13,6 +13,8 @@ import { CheckboxField, ChoiceField, SettingsFieldList } from './SettingsFields.
 // 鳴らし方は 1 つ以上必要（validateIntervalSettings と同じ下限）
 const MIN_DIRECTION_COUNT = 1
 
+const SHOW_NOTE_NAMES_OPTIONS = [true, false] as const
+
 function rangeLabel(range: RangeKey): string {
   const { lowMidi, highMidi } = INTERVAL_RANGES[range]
   return `${RANGE_NAMES[range]}（${midiToNoteName(lowMidi)}〜${midiToNoteName(highMidi)}）`
@@ -49,6 +51,13 @@ export function IntervalSettingsForm({ settings, onChange }: IntervalSettingsFor
         value={settings.range}
         optionLabel={rangeLabel}
         onChange={(range) => onChange({ ...settings, range })}
+      />
+      <ChoiceField
+        legend="音名の表示（回答後）"
+        options={SHOW_NOTE_NAMES_OPTIONS}
+        value={settings.showNoteNames}
+        optionLabel={(showNoteNames) => (showNoteNames ? '表示する' : '表示しない')}
+        onChange={(showNoteNames) => onChange({ ...settings, showNoteNames })}
       />
     </SettingsFieldList>
   )

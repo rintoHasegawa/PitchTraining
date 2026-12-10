@@ -64,6 +64,7 @@ export function PracticeScreen<Q extends PracticeQuestion<K>, K extends string>(
     createPracticeState<Q, K>(initial.generate(null)),
   )
   const { question, answer } = state
+  const answerNote = definition.answerNote?.(question) ?? null
 
   function advance() {
     const next = definition.generate(question)
@@ -146,6 +147,7 @@ export function PracticeScreen<Q extends PracticeQuestion<K>, K extends string>(
               <p className={styles.correctName}>
                 正解: {definition.optionLabel(question.questionKey)}
               </p>
+              {answerNote !== null && <p className={styles.correctName}>{answerNote}</p>}
             </>
           )}
         </div>

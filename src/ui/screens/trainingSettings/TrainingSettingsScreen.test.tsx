@@ -92,6 +92,7 @@ describe('TrainingSettingsScreen', () => {
       ])
       expect(await checkedLabels('鳴らし方')).toEqual(['上行'])
       expect(await pressedLabel('音域')).toBe('ふつう（C3〜C5）')
+      expect(await pressedLabel('音名の表示（回答後）')).toBe('表示する')
     })
 
     test('選択肢は 12 の音程・3 つの鳴らし方・3 つの音域', async () => {
@@ -321,6 +322,7 @@ describe('TrainingSettingsScreen', () => {
       expect(await checkedLabels('鳴らし方')).toEqual(['同時'])
       expect(await pressedLabel('転回形')).toBe('基本形のみ')
       expect(await pressedLabel('根音の音域')).toBe('ふつう（C3〜B4）')
+      expect(await pressedLabel('構成音の表示（回答後）')).toBe('表示する')
     })
 
     test('和音は短縮形を併記し，根音の音域に「広い」は無い', async () => {
@@ -352,9 +354,14 @@ describe('TrainingSettingsScreen', () => {
         within(await group('転回形')).getByRole('button', { name: '転回形を含む' }),
       )
 
+      await first.user.click(
+        within(await group('構成音の表示（回答後）')).getByRole('button', { name: '表示しない' }),
+      )
+
       reopen(first.unmount, 'chord')
       expect(await checkedLabels('鳴らし方')).toEqual(['同時', '分散'])
       expect(await pressedLabel('転回形')).toBe('転回形を含む')
+      expect(await pressedLabel('構成音の表示（回答後）')).toBe('表示しない')
     })
   })
 

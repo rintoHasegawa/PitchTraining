@@ -31,6 +31,8 @@ export type ChordSettings = {
   readonly inversionMode: ChordInversionMode
   /** 根音の音域 */
   readonly range: ChordRootRangeKey
+  /** 回答後に構成音の音名を表示するか */
+  readonly showNoteNames: boolean
 }
 
 /** 出題する和音の最小数（SPEC_02「和音の種類」: 2 つ以上） */
@@ -42,6 +44,7 @@ export const DEFAULT_CHORD_SETTINGS: ChordSettings = {
   directions: ['harmonic'],
   inversionMode: 'rootPosition',
   range: 'normal',
+  showNoteNames: true,
 }
 
 function isChordDirection(value: unknown): value is ChordDirection {
@@ -98,6 +101,7 @@ export function validateChordSettings(value: unknown): ChordSettings {
   )
   const inversionMode = getField(value, 'inversionMode')
   const range = getField(value, 'range')
+  const showNoteNames = getField(value, 'showNoteNames')
   return {
     chords: chords ?? DEFAULT_CHORD_SETTINGS.chords,
     directions: directions ?? DEFAULT_CHORD_SETTINGS.directions,
@@ -105,5 +109,7 @@ export function validateChordSettings(value: unknown): ChordSettings {
       ? inversionMode
       : DEFAULT_CHORD_SETTINGS.inversionMode,
     range: isChordRootRangeKey(range) ? range : DEFAULT_CHORD_SETTINGS.range,
+    showNoteNames:
+      typeof showNoteNames === 'boolean' ? showNoteNames : DEFAULT_CHORD_SETTINGS.showNoteNames,
   }
 }

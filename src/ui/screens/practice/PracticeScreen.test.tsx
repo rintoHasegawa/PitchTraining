@@ -2,6 +2,7 @@ import { act, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 
+import { DEFAULT_CHORD_SETTINGS } from '../../../quiz/chord/settings.ts'
 import { createSeededRandom } from '../../../quiz/music/random.ts'
 import type { NoteSettings } from '../../../quiz/note/settings.ts'
 import {
@@ -9,6 +10,7 @@ import {
   playedNotes,
   resetAudioMock,
 } from '../../../test/homePracticeAudioMock.ts'
+import { createChordPractice } from './chordPractice.ts'
 import { createNotePractice } from './notePractice.ts'
 import { PracticeScreen } from './PracticeScreen.tsx'
 
@@ -390,6 +392,40 @@ describe('PracticeScreen', () => {
     test('保存に失敗していなければ保存の失敗を表示しない', () => {
       renderPractice()
       expect(screen.queryByText('記録を保存できませんでした')).not.toBeInTheDocument()
+    })
+  })
+
+  describe('回答後の補足（和音の構成音）', () => {
+    function renderChord(showNoteNames: boolean) {
+      render(
+        <PracticeScreen
+          title="和音"
+          definition={createChordPractice(
+            { ...DEFAULT_CHORD_SETTINGS, showNoteNames },
+            createSeededRandom(1),
+            'solfege',
+          )}
+          isAutoAdvance={false}
+          onAnswered={vi.fn()}
+          onExit={vi.fn()}
+        />,
+      )
+    }
+
+    test('「表示する」なら，回答後に構成音を表示する（回答前は出さない）', async () => {
+      const user = userEvent.setup()
+      renderChord(true)
+      expect(screen.queryByText(/^構成音: /)).not.toBeInTheDocument()
+      await user.click(screen.getByRole('button', { name: 'メジャー（M）' }))
+      expect(screen.getByRole('status')).toHaveTextContent(/構成音: \S+・\S+・\S+/)
+    })
+
+    test('「表示しない」なら，回答後も構成音を表示しない', async () => {
+      const user = userEvent.setup()
+      renderChord(false)
+      await user.click(screen.getByRole('button', { name: 'メジャー（M）' }))
+      expect(screen.getByRole('status')).toHaveTextContent('正解:')
+      expect(screen.queryByText(/^構成音: /)).not.toBeInTheDocument()
     })
   })
 })
