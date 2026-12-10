@@ -296,15 +296,40 @@ describe('PracticeScreen', () => {
     })
   })
 
+  describe('回答後にもう一度鳴らす', () => {
+    test('正解した直後に問題の音をもう一度鳴らす', async () => {
+      const user = userEvent.setup()
+      renderPractice()
+      const questionNotes = lastPlayedNotes()
+      await user.click(screen.getByRole('button', { name: playedNoteName(questionNotes) }))
+      expect(playedNotes()).toHaveLength(2)
+      expect(lastPlayedNotes()).toEqual(questionNotes)
+    })
+
+    test('不正解の直後にも問題の音をもう一度鳴らす', async () => {
+      const user = userEvent.setup()
+      renderPractice()
+      const questionNotes = lastPlayedNotes()
+      await user.click(
+        screen.getByRole('button', { name: wrongNameFor(playedNoteName(questionNotes)) }),
+      )
+      expect(playedNotes()).toHaveLength(2)
+      expect(lastPlayedNotes()).toEqual(questionNotes)
+    })
+  })
+
   describe('正解時の自動送り', () => {
-    test('正解すると 1 秒後に自動で次の問題へ進む', async () => {
+    test('正解すると，もう一度鳴らした問題の音が鳴り終わってから 1 秒後に自動で次の問題へ進む', async () => {
       const user = setupWithFakeTimers()
       renderPractice({ isAutoAdvance: true })
-      await user.click(screen.getByRole('button', { name: playedNoteName(lastPlayedNotes()) }))
+      const questionNotes = lastPlayedNotes() ?? []
+      const delayMs =
+        Math.max(...questionNotes.map((note) => note.startSec + note.durationSec)) * 1000 + 1000
+      await user.click(screen.getByRole('button', { name: playedNoteName(questionNotes) }))
       const countAfterAnswer = playedNotes().length
 
       act(() => {
-        vi.advanceTimersByTime(999)
+        vi.advanceTimersByTime(delayMs - 1)
       })
       expect(screen.getByRole('status')).toHaveTextContent('○ 正解')
       expect(playedNotes()).toHaveLength(countAfterAnswer)
@@ -315,6 +340,20 @@ describe('PracticeScreen', () => {
       expect(screen.getByRole('status')).toBeEmptyDOMElement()
       expect(playedNotes()).toHaveLength(countAfterAnswer + 1)
       expect(screen.getByText('正解 1 / 1')).toBeInTheDocument()
+    })
+
+    test('音声が止まって「タップして音を有効にする」を出している間は，正解しても自動で進まない', async () => {
+      const user = setupWithFakeTimers()
+      renderPractice({ isAutoAdvance: true })
+      const correctName = playedNoteName(lastPlayedNotes())
+      setAudioRunning(false)
+      await user.click(screen.getByRole('button', { name: correctName }))
+      expect(screen.getByRole('button', { name: 'タップして音を有効にする' })).toBeInTheDocument()
+      act(() => {
+        vi.advanceTimersByTime(10000)
+      })
+      expect(screen.getByRole('status')).toHaveTextContent('○ 正解')
+      expect(screen.getByRole('button', { name: '次へ' })).toBeInTheDocument()
     })
 
     test('不正解のときは自動で進まない', async () => {

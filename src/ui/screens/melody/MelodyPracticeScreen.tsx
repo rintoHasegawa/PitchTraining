@@ -12,6 +12,7 @@ import { judgeMelodyAnswer } from '../../../quiz/melody/judge.ts'
 import type { MelodySettings } from '../../../quiz/melody/settings.ts'
 import type { NoteNotation } from '../../../quiz/music/note.ts'
 import type { Random } from '../../../quiz/music/random.ts'
+import { totalDurationSec } from '../../../quiz/music/scheduledNote.ts'
 import type { ScheduledNote } from '../../../quiz/music/scheduledNote.ts'
 import { TRAINING_NAMES } from '../../../quiz/record.ts'
 import { AudioStartNotice } from '../../components/AudioStartNotice.tsx'
@@ -29,6 +30,11 @@ import styles from './MelodyPracticeScreen.module.css'
 
 // SPEC_01「1 問の流れ」: 正解だった場合は 1 秒後に自動で次へ進む
 const AUTO_ADVANCE_DELAY_MS = 1000
+
+/** 正解時の自動送りまでの時間．回答後にもう一度鳴らす問題の音が鳴り終わってから 1 秒待つ */
+function autoAdvanceDelayMs(notes: readonly ScheduledNote[]): number {
+  return totalDurationSec(notes) * 1000 + AUTO_ADVANCE_DELAY_MS
+}
 
 /** 前の音を止めてから鳴らす．音声が止まっていて鳴らせなかったときは false */
 function tryPlay(notes: readonly ScheduledNote[]): boolean {
@@ -107,6 +113,8 @@ export function MelodyPracticeScreen({
       // SPEC_03「回答記録」: 正解の並び・速さ・最初の音の表示を補足に残す
       detail: { ...question.detail },
     })
+    // SPEC_01「1 問の流れ」: 回答した直後に問題の音をもう一度鳴らす
+    play(question.notes)
   }
 
   function handleAudioStarted() {
@@ -124,13 +132,15 @@ export function MelodyPracticeScreen({
     return () => stopAllNotes()
   }, [])
 
-  const isWaitingAutoAdvance = autoAdvance && judgement?.isCorrect === true
+  // 「タップして音を有効にする」を出している間は，聴いていない次の問題へ進まないよう自動で進まない
+  const isWaitingAutoAdvance = autoAdvance && judgement?.isCorrect === true && !needsAudioStart
   const autoAdvanceEvent = useEffectEvent(() => advance())
+  const autoAdvanceDelay = autoAdvanceDelayMs(question.notes)
   useEffect(() => {
     if (!isWaitingAutoAdvance) return
-    const timer = setTimeout(autoAdvanceEvent, AUTO_ADVANCE_DELAY_MS)
+    const timer = setTimeout(autoAdvanceEvent, autoAdvanceDelay)
     return () => clearTimeout(timer)
-  }, [isWaitingAutoAdvance])
+  }, [isWaitingAutoAdvance, autoAdvanceDelay])
 
   function slotClass(index: number): string {
     if (judgement === null) {

@@ -7,3 +7,8 @@ export type ScheduledNote = {
   readonly startSec: number
   readonly durationSec: number
 }
+
+/** 鳴らし始めから最後の音が鳴り終わるまでの秒数（音が無ければ 0） */
+export function totalDurationSec(notes: readonly ScheduledNote[]): number {
+  return notes.reduce((max, note) => Math.max(max, note.startSec + note.durationSec), 0)
+}

@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react'
+import { cleanup, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, test, vi } from 'vitest'
 
@@ -222,6 +222,21 @@ describe('MelodyPracticeScreen', () => {
       await user.click(screen.getByRole('button', { name: names[2] }))
       expect(screen.getByRole('status')).toHaveTextContent('○ 正解')
       expect(screen.getByText('正解 1 / 1')).toBeInTheDocument()
+    })
+
+    test('回答した直後に問題のメロディをもう一度鳴らす（正解・不正解とも）', async () => {
+      for (const isCorrect of [true, false]) {
+        const user = userEvent.setup()
+        renderMelody()
+        const questionNotes = lastPlayedNotes()
+        const names = questionNames()
+        await user.click(screen.getByRole('button', { name: names[1] }))
+        await user.click(
+          screen.getByRole('button', { name: isCorrect ? names[2] : otherName(names[2]) }),
+        )
+        expect(lastPlayedNotes()).toEqual(questionNotes)
+        cleanup()
+      }
     })
 
     test('全部合っていれば，すべての位置に「○」を付ける', async () => {

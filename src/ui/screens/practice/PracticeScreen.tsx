@@ -2,6 +2,7 @@ import { useEffect, useEffectEvent, useReducer, useState } from 'react'
 
 import { AudioStartError } from '../../../audio/errors.ts'
 import { isAudioRunning, playNotes, stopAllNotes } from '../../../audio/player.ts'
+import { totalDurationSec } from '../../../quiz/music/scheduledNote.ts'
 import type { ScheduledNote } from '../../../quiz/music/scheduledNote.ts'
 import { AudioStartNotice } from '../../components/AudioStartNotice.tsx'
 import { ErrorNotice } from '../../components/ErrorNotice.tsx'
@@ -12,6 +13,11 @@ import styles from './PracticeScreen.module.css'
 
 // SPEC_01「1 問の流れ」: 正解だった場合は 1 秒後に自動で次へ進む
 const AUTO_ADVANCE_DELAY_MS = 1000
+
+/** 正解時の自動送りまでの時間．回答後にもう一度鳴らす問題の音が鳴り終わってから 1 秒待つ */
+function autoAdvanceDelayMs(notes: readonly ScheduledNote[]): number {
+  return totalDurationSec(notes) * 1000 + AUTO_ADVANCE_DELAY_MS
+}
 
 // SPEC_01「選択肢の並べ方」: 1 行に 2〜4 個を並べる
 function optionColumnsClass(optionCount: number): string {
@@ -85,6 +91,8 @@ export function PracticeScreen<Q extends PracticeQuestion<K>, K extends string>(
         correct: isCorrect,
         detail: { ...question.detail },
       })
+      // SPEC_01「1 問の流れ」: 回答した直後に問題の音をもう一度鳴らす
+      play(question.notes)
       return
     }
     // SPEC_01「1 問の流れ」: 回答後のタップは聴き比べ（成績には影響しない）
@@ -106,13 +114,15 @@ export function PracticeScreen<Q extends PracticeQuestion<K>, K extends string>(
     return () => stopAllNotes()
   }, [])
 
-  const isWaitingAutoAdvance = isAutoAdvance && answer?.isCorrect === true
+  // 「タップして音を有効にする」を出している間は，聴いていない次の問題へ進まないよう自動で進まない
+  const isWaitingAutoAdvance = isAutoAdvance && answer?.isCorrect === true && !needsAudioStart
   const autoAdvance = useEffectEvent(() => advance())
+  const autoAdvanceDelay = autoAdvanceDelayMs(question.notes)
   useEffect(() => {
     if (!isWaitingAutoAdvance) return
-    const timer = setTimeout(autoAdvance, AUTO_ADVANCE_DELAY_MS)
+    const timer = setTimeout(autoAdvance, autoAdvanceDelay)
     return () => clearTimeout(timer)
-  }, [isWaitingAutoAdvance])
+  }, [isWaitingAutoAdvance, autoAdvanceDelay])
 
   function optionClass(key: K): string {
     if (answer === null) return styles.option
