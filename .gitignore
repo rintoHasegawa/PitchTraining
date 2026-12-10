@@ -39,6 +39,10 @@ dev-dist/
 coverage/
 *.tsbuildinfo
 
+# ミューテーションテスト（Stryker）のレポートと一時ディレクトリ
+reports/
+.stryker-tmp/
+
 # ログ
 *.log
 

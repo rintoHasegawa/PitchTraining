@@ -26,6 +26,7 @@
 | データ保存 | IndexedDB（Dexie） | 回答ごとの記録を端末内に蓄積し，練習別・問題別に集計できる．設定値も同じ場所に保存する |
 | スタイル | CSS Modules | 追加の依存が無く，コンポーネントごとにスタイルを閉じ込められる |
 | 単体テスト | Vitest ＋ React Testing Library | Vite と設定を共有でき，出題ロジック・集計ロジックを高速に検証できる |
+| ミューテーションテスト | Stryker（Vitest ランナー） | テストがコードの誤りを検出できるかを計測し，テストの抜けを見つける．出題層だけを対象に手動で実行する（CI には含めない） |
 | 動作確認 | Playwright（WebKit・Chromium） | Claude がヘッドレスブラウザでアプリを操作し，人間の確認範囲を減らす．WebKit は iPhone の Safari と同系統のエンジン |
 | lint・整形 | oxlint ＋ Prettier | oxlint は Vite の公式テンプレートが標準で採用しており，設定が少なく高速 |
 | パッケージ管理 | npm | Node.js に付属し，追加の導入が要らない |
