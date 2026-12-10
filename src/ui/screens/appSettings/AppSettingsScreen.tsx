@@ -2,6 +2,7 @@ import { useState } from 'react'
 
 import type { AppSettings } from '../../../quiz/appSettings.ts'
 import type { NoteNotation } from '../../../quiz/music/note.ts'
+import { ErrorNotice } from '../../components/ErrorNotice.tsx'
 
 import { formatVersion } from './buildInfo.ts'
 
@@ -21,6 +22,8 @@ type DeleteStatus = 'idle' | 'confirming' | 'deleting' | 'deleted' | 'failed'
 
 type AppSettingsScreenProps = {
   readonly settings: AppSettings
+  /** 直前の設定の保存に失敗したか */
+  readonly hasSaveError?: boolean
   /** 変更後の設定を渡す（保存は呼び出し側が行う） */
   readonly onChange: (next: AppSettings) => void
   readonly onDeleteAllRecords: () => Promise<void>
@@ -29,6 +32,7 @@ type AppSettingsScreenProps = {
 
 export function AppSettingsScreen({
   settings,
+  hasSaveError = false,
   onChange,
   onDeleteAllRecords,
   onBack,
@@ -54,6 +58,13 @@ export function AppSettingsScreen({
         </button>
         <h1 className={styles.title}>アプリの設定</h1>
       </header>
+
+      {hasSaveError && (
+        <ErrorNotice
+          message="設定を保存できませんでした"
+          hint="変更はアプリを閉じるまでの練習には反映されます．残すには，アプリを再読み込みしてもう一度変更してください"
+        />
+      )}
 
       <section className={styles.section}>
         <h2 className={styles.sectionTitle} id="app-settings-notation">

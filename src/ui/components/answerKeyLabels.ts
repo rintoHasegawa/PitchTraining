@@ -4,6 +4,9 @@
 import { INTERVAL_NAMES, isIntervalKey } from '../../quiz/music/interval.ts'
 import type { NoteNotation } from '../../quiz/music/note.ts'
 import type { Training } from '../../quiz/record.ts'
+import { formatMelodyAnswerKeyLabel, formatMelodyKey } from '../screens/melody/melodyLabels.ts'
+import { formatChordKey } from '../screens/practice/chordPractice.ts'
+import { formatNoteKey } from '../screens/practice/notePractice.ts'
 
 type KeyFormatter = (key: string, notation: NoteNotation) => string
 
@@ -15,16 +18,18 @@ type AnswerKeyLabels = {
 }
 
 // 知らないキーは，表示で例外を出して画面を止めないよう，そのまま出す
-const formatRawKey: KeyFormatter = (key) => key
-
 const formatIntervalKey: KeyFormatter = (key) => (isIntervalKey(key) ? INTERVAL_NAMES[key] : key)
 
-/** 練習の種類ごとの変換．音程以外は練習を作るときに差し替える */
+/** 練習の種類ごとの変換 */
 const ANSWER_KEY_LABELS: Readonly<Record<Training, AnswerKeyLabels>> = {
   interval: { question: formatIntervalKey, answer: formatIntervalKey },
-  note: { question: formatRawKey, answer: formatRawKey },
-  chord: { question: formatRawKey, answer: formatRawKey },
-  melody: { question: formatRawKey, answer: formatRawKey },
+  note: { question: formatNoteKey, answer: formatNoteKey },
+  chord: { question: (key) => formatChordKey(key), answer: (key) => formatChordKey(key) },
+  // 正解のキーは音の数（len3），回答のキーは入力した音の並び（C4,D4,E4）
+  melody: {
+    question: (key) => formatMelodyKey(key),
+    answer: formatMelodyAnswerKeyLabel,
+  },
 }
 
 export function formatQuestionKey(training: Training, key: string, notation: NoteNotation): string {

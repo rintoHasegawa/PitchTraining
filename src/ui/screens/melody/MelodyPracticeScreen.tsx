@@ -15,6 +15,7 @@ import type { Random } from '../../../quiz/music/random.ts'
 import type { ScheduledNote } from '../../../quiz/music/scheduledNote.ts'
 import { TRAINING_NAMES } from '../../../quiz/record.ts'
 import { AudioStartNotice } from '../../components/AudioStartNotice.tsx'
+import { ErrorNotice } from '../../components/ErrorNotice.tsx'
 import type { AnsweredResult } from '../practice/practiceDefinition.ts'
 import { formatMelodyMidi } from './melodyLabels.ts'
 import {
@@ -50,6 +51,8 @@ type MelodyPracticeScreenProps = {
   /** 正解時に自動で次へ進むか（アプリの設定） */
   readonly autoAdvance: boolean
   readonly random: Random
+  /** 回答記録の保存に 1 件でも失敗したか（画面の上部に知らせる．error-handling「画面での扱い」） */
+  readonly hasSaveError?: boolean
   /** 回答が確定したときに呼ぶ（回答記録の保存用） */
   readonly onAnswered: (result: AnsweredResult) => void
   /** 「終了」で呼ぶ．回答数が 1 以上なら結果画面を経由する（SPEC_01「画面遷移」） */
@@ -61,6 +64,7 @@ export function MelodyPracticeScreen({
   notation,
   autoAdvance,
   random,
+  hasSaveError = false,
   onAnswered,
   onExit,
 }: MelodyPracticeScreenProps) {
@@ -164,6 +168,12 @@ export function MelodyPracticeScreen({
         </p>
       </header>
 
+      {hasSaveError && (
+        <ErrorNotice
+          message="記録を保存できませんでした"
+          hint="練習は続けられますが，この回の記録は成績に残らないことがあります"
+        />
+      )}
       {needsAudioStart && <AudioStartNotice onStarted={handleAudioStarted} />}
 
       <section className={styles.center}>

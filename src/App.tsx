@@ -3,31 +3,63 @@ import { useState } from 'react'
 import { startAudio } from './audio/player.ts'
 import { validateAppSettings } from './quiz/appSettings.ts'
 import type { AppSettings } from './quiz/appSettings.ts'
+import type { ChordQuestion } from './quiz/chord/generate.ts'
+import { validateChordSettings } from './quiz/chord/settings.ts'
 import type { IntervalQuestion } from './quiz/interval/generate.ts'
 import { validateIntervalSettings } from './quiz/interval/settings.ts'
+import { validateMelodySettings } from './quiz/melody/settings.ts'
+import type { MelodySettings } from './quiz/melody/settings.ts'
+import type { ChordKey } from './quiz/music/chord.ts'
 import type { IntervalKey } from './quiz/music/interval.ts'
+import type { NoteNotation, PitchClass } from './quiz/music/note.ts'
 import type { Random } from './quiz/music/random.ts'
-import { TRAINING_NAMES } from './quiz/record.ts'
+import type { NoteQuestion } from './quiz/note/generate.ts'
+import { validateNoteSettings } from './quiz/note/settings.ts'
+import { TRAINING_NAMES, TRAININGS } from './quiz/record.ts'
 import type { AnswerRecord, Training } from './quiz/record.ts'
+import { deleteAllAnswers } from './storage/answers.ts'
 import { APP_SETTING_KEY, trainingSettingKey } from './storage/settings.ts'
-import { ComingSoonScreen } from './ui/components/ComingSoonScreen.tsx'
 import { useAnswerRecorder } from './ui/hooks/useAnswerRecorder.ts'
 import { useSampleLoader } from './ui/hooks/useSampleLoader.ts'
-import { loadSettingOrDefault } from './ui/hooks/useStoredSetting.ts'
+import { loadSettingOrDefault, useStoredSetting } from './ui/hooks/useStoredSetting.ts'
+import { AppSettingsScreen } from './ui/screens/appSettings/AppSettingsScreen.tsx'
 import { HomeScreen } from './ui/screens/home/HomeScreen.tsx'
+import { MelodyPracticeScreen } from './ui/screens/melody/MelodyPracticeScreen.tsx'
+import { createChordPractice } from './ui/screens/practice/chordPractice.ts'
 import { createIntervalPractice } from './ui/screens/practice/intervalPractice.ts'
+import { createNotePractice } from './ui/screens/practice/notePractice.ts'
 import type { PracticeDefinition } from './ui/screens/practice/practiceDefinition.ts'
 import { PracticeScreen } from './ui/screens/practice/PracticeScreen.tsx'
 import { RecordsScreen } from './ui/screens/records/RecordsScreen.tsx'
 import { ResultScreen } from './ui/screens/result/ResultScreen.tsx'
 import { TrainingSettingsScreen } from './ui/screens/trainingSettings/TrainingSettingsScreen.tsx'
 
-/** 練習を始めるときに保存から読んだ設定で作る，練習 1 回分の材料．練習を追加するときはここに種類を足す */
-type PracticeSetup = {
-  readonly training: 'interval'
-  readonly definition: PracticeDefinition<IntervalQuestion, IntervalKey>
-  readonly appSettings: AppSettings
-}
+/**
+ * 練習を始めるときに保存から読んだ設定で作る，練習 1 回分の材料．
+ * definition はここで 1 度だけ作り，描画のたびに作り直さない（練習画面は初期化時に generate を呼ぶため）
+ */
+type PracticeSetup =
+  | {
+      readonly training: 'interval'
+      readonly definition: PracticeDefinition<IntervalQuestion, IntervalKey>
+      readonly appSettings: AppSettings
+    }
+  | {
+      readonly training: 'note'
+      readonly definition: PracticeDefinition<NoteQuestion, PitchClass>
+      readonly appSettings: AppSettings
+    }
+  | {
+      readonly training: 'chord'
+      readonly definition: PracticeDefinition<ChordQuestion, ChordKey>
+      readonly appSettings: AppSettings
+    }
+  | {
+      // メロディは順番に入力する専用の画面で，選択肢の定義を使わない
+      readonly training: 'melody'
+      readonly settings: MelodySettings
+      readonly appSettings: AppSettings
+    }
 
 /**
  * 表示中の画面．ホーム画面から起動するアプリでアドレスバーが無いため，URL は切り替えずに state で切り替える
@@ -43,12 +75,16 @@ type Screen =
       readonly records: readonly AnswerRecord[]
       readonly appSettings: AppSettings
     }
-  | { readonly name: 'trainingSettings'; readonly training: Training }
+  | {
+      readonly name: 'trainingSettings'
+      readonly training: Training
+      readonly notation: NoteNotation
+    }
   | { readonly name: 'records' }
   | { readonly name: 'appSettings' }
 
 /** 練習画面を作ってある練習（それ以外はホームで「準備中」にする） */
-const AVAILABLE_TRAININGS: readonly Training[] = ['interval']
+const AVAILABLE_TRAININGS: readonly Training[] = TRAININGS
 
 const random: Random = () => Math.random()
 
@@ -61,7 +97,7 @@ function issueSessionId(): string {
 
 /** 保存された設定（不正な項目は初期値）で練習を用意する（SPEC_03「設定」） */
 async function loadPracticeSetup(training: Training): Promise<PracticeSetup> {
-  const appSettings = await loadSettingOrDefault(APP_SETTING_KEY, validateAppSettings)
+  const appSettings = await loadAppSettingsOrDefault()
   switch (training) {
     case 'interval': {
       const settings = await loadSettingOrDefault(
@@ -70,11 +106,33 @@ async function loadPracticeSetup(training: Training): Promise<PracticeSetup> {
       )
       return { training, definition: createIntervalPractice(settings, random), appSettings }
     }
-    case 'note':
-    case 'chord':
-    case 'melody':
-      throw new Error(`練習画面がまだありません: ${training}`)
+    case 'note': {
+      const settings = await loadSettingOrDefault(trainingSettingKey('note'), validateNoteSettings)
+      return {
+        training,
+        definition: createNotePractice(settings, random, appSettings.notation),
+        appSettings,
+      }
+    }
+    case 'chord': {
+      const settings = await loadSettingOrDefault(
+        trainingSettingKey('chord'),
+        validateChordSettings,
+      )
+      return { training, definition: createChordPractice(settings, random), appSettings }
+    }
+    case 'melody': {
+      const settings = await loadSettingOrDefault(
+        trainingSettingKey('melody'),
+        validateMelodySettings,
+      )
+      return { training, settings, appSettings }
+    }
   }
+}
+
+function loadAppSettingsOrDefault(): Promise<AppSettings> {
+  return loadSettingOrDefault(APP_SETTING_KEY, validateAppSettings)
 }
 
 type PracticeSessionProps = {
@@ -88,20 +146,61 @@ type PracticeSessionProps = {
 function PracticeSession({ sessionId, setup, onFinish }: PracticeSessionProps) {
   const recorder = useAnswerRecorder(setup.training, sessionId)
   const handleExit = () => onFinish(recorder.records)
+  // 選択式の練習画面に共通で渡すもの
+  const commonProps = {
+    title: TRAINING_NAMES[setup.training],
+    isAutoAdvance: setup.appSettings.autoAdvance,
+    hasSaveError: recorder.hasSaveError,
+    onAnswered: recorder.record,
+    onExit: handleExit,
+  }
 
   switch (setup.training) {
     case 'interval':
+      return <PracticeScreen definition={setup.definition} {...commonProps} />
+    case 'note':
+      return <PracticeScreen definition={setup.definition} {...commonProps} />
+    case 'chord':
+      return <PracticeScreen definition={setup.definition} {...commonProps} />
+    case 'melody':
       return (
-        <PracticeScreen
-          title={TRAINING_NAMES.interval}
-          definition={setup.definition}
-          isAutoAdvance={setup.appSettings.autoAdvance}
+        <MelodyPracticeScreen
+          // 入り直したときに前の練習の状態を引き継がない
+          key={sessionId}
+          settings={setup.settings}
+          notation={setup.appSettings.notation}
+          autoAdvance={setup.appSettings.autoAdvance}
+          random={random}
           hasSaveError={recorder.hasSaveError}
           onAnswered={recorder.record}
+          // 結果画面に進むかは記録した回答で決める（finishPractice）ため，画面の回答数は使わない
           onExit={handleExit}
         />
       )
   }
+}
+
+type StoredAppSettingsScreenProps = {
+  readonly onBack: () => void
+}
+
+/**
+ * アプリの設定を読み込み，変更をその場で保存する（SPEC_01「アプリの設定画面」）．
+ * 保存に失敗しても，変更はアプリを閉じるまでの練習・成績の表示に反映する（useStoredSetting）
+ */
+function StoredAppSettingsScreen({ onBack }: StoredAppSettingsScreenProps) {
+  const setting = useStoredSetting(APP_SETTING_KEY, validateAppSettings)
+  // 読み込みは IndexedDB から 1 行読むだけで一瞬のため，読み込み中は何も出さない
+  if (setting.value === null) return null
+  return (
+    <AppSettingsScreen
+      settings={setting.value}
+      hasSaveError={setting.hasSaveError}
+      onChange={setting.change}
+      onDeleteAllRecords={deleteAllAnswers}
+      onBack={onBack}
+    />
+  )
 }
 
 export function App() {
@@ -116,6 +215,13 @@ export function App() {
   function startPractice(training: Training) {
     void loadPracticeSetup(training).then((setup) =>
       setScreen({ name: 'practice', sessionId: issueSessionId(), setup }),
+    )
+  }
+
+  /** 音名の表記を設定の項目に使うため，アプリの設定を読んでから切り替える */
+  function openTrainingSettings(training: Training) {
+    void loadAppSettingsOrDefault().then((appSettings) =>
+      setScreen({ name: 'trainingSettings', training, notation: appSettings.notation }),
     )
   }
 
@@ -153,7 +259,7 @@ export function App() {
           availableTrainings={AVAILABLE_TRAININGS}
           onRetryLoad={samples.retry}
           onStartPractice={startPractice}
-          onOpenTrainingSettings={(training) => setScreen({ name: 'trainingSettings', training })}
+          onOpenTrainingSettings={openTrainingSettings}
           onOpenRecords={() => setScreen({ name: 'records' })}
           onOpenAppSettings={() => setScreen({ name: 'appSettings' })}
         />
@@ -179,11 +285,16 @@ export function App() {
         />
       )
     case 'trainingSettings':
-      return <TrainingSettingsScreen training={screen.training} onBack={goHome} />
+      return (
+        <TrainingSettingsScreen
+          training={screen.training}
+          notation={screen.notation}
+          onBack={goHome}
+        />
+      )
     case 'records':
       return <RecordsScreen onBack={goHome} />
     case 'appSettings':
-      // アプリの設定画面（SPEC_01「アプリの設定画面」）を作ったら差し替える
-      return <ComingSoonScreen title="設定" onBack={goHome} />
+      return <StoredAppSettingsScreen onBack={goHome} />
   }
 }

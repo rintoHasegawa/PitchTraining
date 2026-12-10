@@ -1,6 +1,10 @@
 import type { ReactNode } from 'react'
 
+import { validateChordSettings } from '../../../quiz/chord/settings.ts'
 import { validateIntervalSettings } from '../../../quiz/interval/settings.ts'
+import { validateMelodySettings } from '../../../quiz/melody/settings.ts'
+import type { NoteNotation } from '../../../quiz/music/note.ts'
+import { validateNoteSettings } from '../../../quiz/note/settings.ts'
 import { TRAINING_NAMES } from '../../../quiz/record.ts'
 import type { Training } from '../../../quiz/record.ts'
 import { trainingSettingKey } from '../../../storage/settings.ts'
@@ -8,7 +12,10 @@ import type { SettingKey } from '../../../storage/settings.ts'
 import { ErrorNotice } from '../../components/ErrorNotice.tsx'
 import { ScreenHeader } from '../../components/ScreenHeader.tsx'
 import { useStoredSetting } from '../../hooks/useStoredSetting.ts'
+import { ChordSettingsForm } from './ChordSettingsForm.tsx'
 import { IntervalSettingsForm } from './IntervalSettingsForm.tsx'
+import { MelodySettingsForm } from './MelodySettingsForm.tsx'
+import { NoteSettingsForm } from './NoteSettingsForm.tsx'
 
 import styles from './TrainingSettingsScreen.module.css'
 
@@ -42,8 +49,8 @@ function SettingsEditor<T>({ settingKey, validate, renderForm }: SettingsEditorP
   )
 }
 
-/** 練習の種類ごとの設定の中身．設定画面を作っていない練習は null */
-function renderEditor(training: Training): ReactNode {
+/** 練習の種類ごとの設定の中身 */
+function renderEditor(training: Training, notation: NoteNotation): ReactNode {
   switch (training) {
     case 'interval':
       return (
@@ -56,24 +63,55 @@ function renderEditor(training: Training): ReactNode {
         />
       )
     case 'note':
+      return (
+        <SettingsEditor
+          settingKey={trainingSettingKey('note')}
+          validate={validateNoteSettings}
+          renderForm={(settings, onChange) => (
+            <NoteSettingsForm settings={settings} onChange={onChange} notation={notation} />
+          )}
+        />
+      )
     case 'chord':
+      return (
+        <SettingsEditor
+          settingKey={trainingSettingKey('chord')}
+          validate={validateChordSettings}
+          renderForm={(settings, onChange) => (
+            <ChordSettingsForm settings={settings} onChange={onChange} />
+          )}
+        />
+      )
     case 'melody':
-      return null
+      return (
+        <SettingsEditor
+          settingKey={trainingSettingKey('melody')}
+          validate={validateMelodySettings}
+          renderForm={(settings, onChange) => (
+            <MelodySettingsForm settings={settings} onChange={onChange} />
+          )}
+        />
+      )
   }
 }
 
 type TrainingSettingsScreenProps = {
   readonly training: Training
+  /** 音名の表記（アプリの設定．単音の「出題する音」の表示に使う） */
+  readonly notation: NoteNotation
   readonly onBack: () => void
 }
 
 /** 練習の設定画面（SPEC_01「練習の設定画面」）．変更はその場で保存する */
-export function TrainingSettingsScreen({ training, onBack }: TrainingSettingsScreenProps) {
-  const editor = renderEditor(training)
+export function TrainingSettingsScreen({
+  training,
+  notation,
+  onBack,
+}: TrainingSettingsScreenProps) {
   return (
     <main className={styles.screen}>
       <ScreenHeader title={`${TRAINING_NAMES[training]}の設定`} onBack={onBack} />
-      {editor ?? <p className={styles.message}>準備中</p>}
+      {renderEditor(training, notation)}
     </main>
   )
 }
