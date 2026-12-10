@@ -1,7 +1,5 @@
 // 設定の読み書き（SPEC_03「設定」）．練習ごとの設定の型に依存しないよう，キーと検証関数で読む
 
-import { validateAppSettings } from '../quiz/appSettings.ts'
-import type { AppSettings } from '../quiz/appSettings.ts'
 import type { Training } from '../quiz/record.ts'
 import { database } from './database.ts'
 import { withStorageError } from './errors.ts'
@@ -31,12 +29,4 @@ export async function saveSetting(key: SettingKey, value: unknown): Promise<void
 /** 保存した設定を削除する（初期設定に戻す） */
 export async function deleteSetting(key: SettingKey): Promise<void> {
   await withStorageError('設定を削除できませんでした', () => database.settings.delete(key))
-}
-
-export async function loadAppSettings(): Promise<AppSettings> {
-  return loadSetting(APP_SETTING_KEY, validateAppSettings)
-}
-
-export async function saveAppSettings(settings: AppSettings): Promise<void> {
-  await saveSetting(APP_SETTING_KEY, settings)
 }

@@ -1,6 +1,6 @@
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test, vi } from 'vitest'
+import { afterAll, beforeAll, beforeEach, describe, expect, test, vi } from 'vitest'
 
 import { AudioStartNotice } from './AudioStartNotice.tsx'
 
@@ -41,11 +41,6 @@ afterAll(() => {
 beforeEach(() => {
   canStart = true
   vi.spyOn(console, 'error').mockImplementation(() => undefined)
-})
-
-// console.error の呼び出しの履歴を次のテストに持ち越さない（開始の失敗を console.error の呼び出しで待ち合わせるため）
-afterEach(() => {
-  vi.restoreAllMocks()
 })
 
 describe('AudioStartNotice', () => {

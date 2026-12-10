@@ -6,7 +6,7 @@ import { validateAppSettings } from '../../../quiz/appSettings.ts'
 import type { AnswerRecord } from '../../../quiz/record.ts'
 import { addAnswer, deleteAllAnswers, loadAnswers } from '../../../storage/answers.ts'
 import { database, resetDatabaseForTest } from '../../../storage/database.ts'
-import { APP_SETTING_KEY, loadAppSettings } from '../../../storage/settings.ts'
+import { APP_SETTING_KEY, loadSetting } from '../../../storage/settings.ts'
 import { makeAnswerRecord } from '../../../test/answerRecord.ts'
 import { useStoredSetting } from '../../hooks/useStoredSetting.ts'
 import { AppSettingsScreen } from './AppSettingsScreen.tsx'
@@ -88,7 +88,9 @@ describe('AppSettingsScreen', () => {
       within(await optionGroup('音名の表記')).getByRole('button', { name: 'CDE' }),
     )
     expect(await pressedLabel('音名の表記')).toBe('CDE')
-    await vi.waitFor(async () => expect((await loadAppSettings()).notation).toBe('letter'))
+    await vi.waitFor(async () =>
+      expect((await loadSetting(APP_SETTING_KEY, validateAppSettings)).notation).toBe('letter'),
+    )
 
     first.unmount()
     renderStored()
@@ -174,7 +176,7 @@ describe('AppSettingsScreen', () => {
       await user.click(screen.getByRole('button', { name: 'すべての成績を削除' }))
       await user.click(screen.getByRole('button', { name: '削除する' }))
       await screen.findByRole('status')
-      expect((await loadAppSettings()).notation).toBe('letter')
+      expect((await loadSetting(APP_SETTING_KEY, validateAppSettings)).notation).toBe('letter')
     })
 
     test('削除できなかったときは知らせ，もう一度削除を始められる', async () => {

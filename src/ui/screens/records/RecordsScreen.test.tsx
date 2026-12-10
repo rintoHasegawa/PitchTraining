@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 import type { AnswerRecord, Training } from '../../../quiz/record.ts'
 import { addAnswer } from '../../../storage/answers.ts'
 import { database, resetDatabaseForTest } from '../../../storage/database.ts'
-import { saveAppSettings } from '../../../storage/settings.ts'
+import { saveSetting } from '../../../storage/settings.ts'
 import { local } from '../../../test/localTime.ts'
 import { RecordsScreen } from './RecordsScreen.tsx'
 
@@ -181,7 +181,7 @@ describe('RecordsScreen', () => {
   })
 
   test('単音の種類と混同の相手は音名の表記の設定に従う', async () => {
-    await saveAppSettings({ notation: 'letter', autoAdvance: true })
+    await saveSetting('app', { notation: 'letter', autoAdvance: true })
     await addRecords('note', 'F#', [...repeat('F#', 2), ...repeat('G', 3)])
     const { user } = renderRecords()
     await user.click(screen.getByRole('tab', { name: '単音' }))

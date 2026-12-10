@@ -50,9 +50,6 @@ export const CHORD_ROOT_RANGES: Readonly<Record<ChordRootRangeKey, MidiRange>> =
   normal: { lowMidi: C3, highMidi: B4 },
 }
 
-/** メロディで使う音域（SPEC_02「メロディの聴き取り」: C4〜C5） */
-export const MELODY_RANGE: MidiRange = { lowMidi: C4_MIDI, highMidi: C5 }
-
 export function isRangeKey(value: unknown): value is RangeKey {
   return RANGE_KEYS.some((key) => key === value)
 }

@@ -393,6 +393,16 @@ describe('buildChordComparisonNotes', () => {
     }
   })
 
+  test('転回形の問題では，タップした和音も同じ転回形で鳴らす（第 1 転回形のマイナーは 3 度が一番下）', () => {
+    const question: ChordQuestion = {
+      training: 'chord',
+      questionKey: 'maj',
+      notes: buildChordNotes(C4, 'maj', 1, 'harmonic'),
+      detail: { rootMidi: C4, inversion: 1, direction: 'harmonic' },
+    }
+    expect(midisOf(buildChordComparisonNotes(question, 'min'))).toEqual([63, 67, 72])
+  })
+
   test('問題と同じ鳴らし方で鳴らす', () => {
     const settings = settingsWith({ directions: ['arpeggio'] })
     const question = generateChordQuestion(settings, createSeededRandom(3), null)

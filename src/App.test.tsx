@@ -1,6 +1,6 @@
 import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
+import { beforeEach, describe, expect, test, vi } from 'vitest'
 
 import { App } from './App.tsx'
 import { createSeededRandom } from './quiz/music/random.ts'
@@ -39,10 +39,6 @@ beforeEach(async () => {
   // 出題の乱数を固定する
   vi.spyOn(Math, 'random').mockImplementation(createSeededRandom(3))
   vi.spyOn(console, 'error').mockImplementation(() => {})
-})
-
-afterEach(() => {
-  vi.restoreAllMocks()
 })
 
 test('アプリ名が表示される', () => {

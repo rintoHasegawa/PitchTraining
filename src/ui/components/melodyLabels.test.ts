@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, test, vi } from 'vitest'
+import { describe, expect, test, vi } from 'vitest'
 import {
   formatMelodyAnswerKeyLabel,
   formatMelodyKey,
@@ -107,10 +107,6 @@ describe('formatMelodyKey', () => {
 })
 
 describe('formatMelodyAnswerKeyLabel', () => {
-  afterEach(() => {
-    vi.restoreAllMocks()
-  })
-
   test('回答のキーを「ド・レ・ミ」の形で表示する', () => {
     expect(formatMelodyAnswerKeyLabel('C4,D4,E4', 'solfege')).toBe('ド・レ・ミ')
   })

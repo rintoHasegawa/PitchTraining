@@ -89,8 +89,3 @@ export function noteNameToMidi(noteName: string): number {
 export function formatPitchClass(pitchClass: PitchClass, notation: NoteNotation): string {
   return notation === 'solfege' ? SOLFEGE_NAMES[pitchClass] : pitchClass
 }
-
-/** MIDI ノート番号を，オクターブ番号付きで画面に表示する文字列にする（`ド4` または `C4`） */
-export function formatMidi(midi: number, notation: NoteNotation): string {
-  return `${formatPitchClass(midiToPitchClass(midi), notation)}${midiToOctave(midi)}`
-}
