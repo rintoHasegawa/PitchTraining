@@ -9,6 +9,7 @@ import { resetDatabaseForTest } from '../../../storage/database.ts'
 import { saveSetting, trainingSettingKey } from '../../../storage/settings.ts'
 import { makeAnswerRecord } from '../../../test/answerRecord.ts'
 import { resetAudioMock, setAudioCanStart } from '../../../test/homePracticeAudioMock.ts'
+import { local } from '../../../test/localTime.ts'
 import type { SampleLoadStatus } from '../../hooks/useSampleLoader.ts'
 import { HomeScreen } from './HomeScreen.tsx'
 
@@ -19,7 +20,7 @@ const DAY_MS = 24 * 60 * 60 * 1000
 
 // 現在時刻を固定する（実時間のままだと，0 時をまたいで実行したときに「今日」の件数が変わり得る）
 // 2026 年 12 月 10 日 8:30（端末の現地時刻．どのタイムゾーンで実行しても同じ意味になる）
-const NOW = new Date(2026, 11, 10, 8, 30).getTime()
+const NOW = local(2026, 12, 10, 8, 30)
 
 type RenderOptions = {
   readonly sampleStatus?: SampleLoadStatus
@@ -99,8 +100,8 @@ describe('HomeScreen', () => {
   })
 
   test('今日の回答数は 0 時ちょうどの回答を数え，前日 23:59 の回答を数えない', async () => {
-    await addAnswer(answer({ answeredAt: new Date(2026, 11, 10, 0, 0).getTime() }))
-    await addAnswer(answer({ answeredAt: new Date(2026, 11, 9, 23, 59).getTime() }))
+    await addAnswer(answer({ answeredAt: local(2026, 12, 10, 0, 0) }))
+    await addAnswer(answer({ answeredAt: local(2026, 12, 9, 23, 59) }))
     renderHome()
     await waitFor(() =>
       expect(screen.getByText(/今日の回答数/)).toHaveTextContent('今日の回答数 1 問'),

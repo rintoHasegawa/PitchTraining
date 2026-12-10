@@ -3,9 +3,11 @@ import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 
 import { loadAnswers } from '../../storage/answers.ts'
 import { database, resetDatabaseForTest } from '../../storage/database.ts'
+import { local } from '../../test/localTime.ts'
 import { useAnswerRecorder } from './useAnswerRecorder.ts'
 
-const NOW = new Date(2026, 11, 10, 8, 30).getTime()
+// 現在時刻: 2026 年 12 月 10 日 8:30（現地時刻）
+const NOW = local(2026, 12, 10, 8, 30)
 
 beforeEach(async () => {
   await resetDatabaseForTest()

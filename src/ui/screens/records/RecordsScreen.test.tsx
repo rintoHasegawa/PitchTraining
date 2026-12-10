@@ -6,12 +6,8 @@ import type { AnswerRecord, Training } from '../../../quiz/record.ts'
 import { addAnswer } from '../../../storage/answers.ts'
 import { database, resetDatabaseForTest } from '../../../storage/database.ts'
 import { saveAppSettings } from '../../../storage/settings.ts'
+import { local } from '../../../test/localTime.ts'
 import { RecordsScreen } from './RecordsScreen.tsx'
-
-// 日時はすべて端末の現地時刻で組み立てる（どのタイムゾーンで実行しても同じ意味になる）
-function local(year: number, month: number, day: number, hour = 0, minute = 0): number {
-  return new Date(year, month - 1, day, hour, minute).getTime()
-}
 
 // 現在時刻: 2026 年 12 月 10 日 8:30（現地時刻）
 const NOW = local(2026, 12, 10, 8, 30)
