@@ -168,7 +168,6 @@ function PracticeSession({ sessionId, setup, onFinish }: PracticeSessionProps) {
           random={random}
           hasSaveError={recorder.hasSaveError}
           onAnswered={recorder.record}
-          // 結果画面に進むかは記録した回答で決める（finishPractice）ため，画面の回答数は使わない
           onExit={handleExit}
         />
       )

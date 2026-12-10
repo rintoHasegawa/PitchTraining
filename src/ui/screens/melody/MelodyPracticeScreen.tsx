@@ -56,8 +56,8 @@ type MelodyPracticeScreenProps = {
   readonly hasSaveError?: boolean
   /** 回答が確定したときに呼ぶ（回答記録の保存用） */
   readonly onAnswered: (result: AnsweredResult) => void
-  /** 「終了」で呼ぶ．回答数が 1 以上なら結果画面を経由する（SPEC_01「画面遷移」） */
-  readonly onExit: (answeredCount: number) => void
+  /** 「終了」で呼ぶ */
+  readonly onExit: () => void
 }
 
 export function MelodyPracticeScreen({
@@ -142,7 +142,7 @@ export function MelodyPracticeScreen({
         correctCount={state.correctCount}
         answeredCount={state.answeredCount}
         hasSaveError={hasSaveError}
-        onExit={() => onExit(state.answeredCount)}
+        onExit={onExit}
       />
 
       <section className={styles.center}>
