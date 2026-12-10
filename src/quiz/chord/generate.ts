@@ -2,6 +2,7 @@
 
 import { buildChordMidis, chordInversionCount } from '../music/chord.ts'
 import type { ChordKey } from '../music/chord.ts'
+import { isSameMidis } from '../music/note.ts'
 import { pickRandom } from '../music/random.ts'
 import type { Random } from '../music/random.ts'
 import { CHORD_ROOT_RANGES, PIANO_RANGE, isInRange } from '../music/range.ts'
@@ -95,10 +96,6 @@ function rootMidiCandidates(inversion: number, settings: ChordSettings): number[
 function inversionsOf(chordKey: ChordKey, settings: ChordSettings): number[] {
   if (settings.inversionMode === 'rootPosition') return [0]
   return Array.from({ length: chordInversionCount(chordKey) }, (_, inversion) => inversion)
-}
-
-function isSameMidis(a: readonly number[], b: readonly number[]): boolean {
-  return a.length === b.length && a.every((midi, index) => midi === b[index])
 }
 
 /**

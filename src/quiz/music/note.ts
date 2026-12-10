@@ -36,7 +36,8 @@ const SOLFEGE_NAMES: Record<PitchClass, string> = {
   B: 'シ',
 }
 
-const SEMITONES_PER_OCTAVE = 12
+/** 1 オクターブの半音の数 */
+export const SEMITONES_PER_OCTAVE = 12
 // MIDI ノート番号 0 が C-1 になるため，オクターブ番号は 1 ずれる
 const MIDI_OCTAVE_OFFSET = 1
 const NOTE_NAME_PATTERN = /^([A-G]#?)(-?\d+)$/
@@ -47,8 +48,13 @@ function assertMidi(midi: number): void {
   }
 }
 
-function isPitchClass(value: string): value is PitchClass {
+export function isPitchClass(value: string): value is PitchClass {
   return PITCH_CLASSES.some((pitchClass) => pitchClass === value)
+}
+
+/** 音の並び（MIDI ノート番号）が同じか（同じ問題を続けて出さないための比較に使う） */
+export function isSameMidis(a: readonly number[], b: readonly number[]): boolean {
+  return a.length === b.length && a.every((midi, index) => midi === b[index])
 }
 
 export function midiToPitchClass(midi: number): PitchClass {

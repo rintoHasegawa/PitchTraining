@@ -1,12 +1,11 @@
 // ピアノ音源の一覧と，鳴らしたい高さに使う音源の選び方（SPEC_03「音源」）
 
-import { midiToNoteName } from '../quiz/music/note.ts'
+import { SEMITONES_PER_OCTAVE, midiToNoteName } from '../quiz/music/note.ts'
 import { PIANO_RANGE } from '../quiz/music/range.ts'
 import type { ScheduledNote } from '../quiz/music/scheduledNote.ts'
 
 // SPEC_03「音源」: C2〜C6 を短 3 度おき（C・D#・F#・A）に同梱する
 const SAMPLE_STEP_SEMITONES = 3
-const SEMITONES_PER_OCTAVE = 12
 
 /** 同梱している音源の高さ（MIDI ノート番号．低い順） */
 export const SAMPLE_MIDIS: readonly number[] = Array.from(

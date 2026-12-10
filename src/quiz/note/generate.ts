@@ -1,10 +1,10 @@
 // 単音の音名当ての問題の生成（SPEC_02「共通仕様」の「出題」・「単音の音名当て」）
 
-import { PITCH_CLASSES, midiToPitchClass } from '../music/note.ts'
+import { PITCH_CLASSES, SEMITONES_PER_OCTAVE, midiToPitchClass } from '../music/note.ts'
 import type { PitchClass } from '../music/note.ts'
 import { pickRandom } from '../music/random.ts'
 import type { Random } from '../music/random.ts'
-import { NOTE_RANGES } from '../music/range.ts'
+import { C4_MIDI, NOTE_RANGES } from '../music/range.ts'
 import type { ScheduledNote } from '../music/scheduledNote.ts'
 import type { NoteSettings } from './settings.ts'
 
@@ -22,12 +22,11 @@ export type NoteQuestion = {
 }
 
 // SPEC_02「単音の音名当て」: 基準音 C4 を 1.0 秒鳴らし，0.5 秒空けてから問題の音を鳴らす
-const REFERENCE_MIDI = 60
+const REFERENCE_MIDI = C4_MIDI
 const REFERENCE_SEC = 1.0
 const REFERENCE_GAP_SEC = 0.5
 // SPEC_02「音」: 1 音の長さは 1.0 秒を基本とする
 const NOTE_SEC = 1.0
-const SEMITONES_PER_OCTAVE = 12
 
 /** 問題の音の高さと基準音の有無から鳴らす音を作る（「もう一度聴く」でも基準音から鳴らす） */
 export function buildNoteNotes(midi: number, hasReference: boolean): ScheduledNote[] {
