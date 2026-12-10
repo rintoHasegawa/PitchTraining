@@ -11,7 +11,9 @@ import type { MelodySettings } from '../../../quiz/melody/settings.ts'
 import type { NoteNotation } from '../../../quiz/music/note.ts'
 import type { Random } from '../../../quiz/music/random.ts'
 import { TRAINING_NAMES } from '../../../quiz/record.ts'
+import { AnswerResult } from '../../components/AnswerResult.tsx'
 import { PracticeHeader } from '../../components/PracticeHeader.tsx'
+import { ReplayButton } from '../../components/ReplayButton.tsx'
 import { play, usePracticePlayback } from '../../hooks/usePracticePlayback.ts'
 import type { AnsweredResult } from '../practice/practiceDefinition.ts'
 import { formatMelodyKeyName, formatMelodyMidi, formatMelodyMidiParts } from './melodyLabels.ts'
@@ -146,9 +148,7 @@ export function MelodyPracticeScreen({
       />
 
       <section className={styles.center}>
-        <button type="button" className={styles.replayButton} onClick={() => play(question.notes)}>
-          もう一度聴く
-        </button>
+        <ReplayButton onReplay={() => play(question.notes)} />
         {keyName !== null && <p className={styles.keyName}>{keyName}</p>}
         <ol className={styles.slots} aria-label="入力した音">
           {correctMidis.map((_, index) => (
@@ -157,18 +157,18 @@ export function MelodyPracticeScreen({
             </li>
           ))}
         </ol>
-        <div className={styles.result} role="status">
-          {judgement !== null && (
-            <>
-              <p className={judgement.isCorrect ? styles.resultCorrect : styles.resultIncorrect}>
-                {judgement.isCorrect ? '○ 正解' : '× 不正解'}
-              </p>
-              <p className={styles.correctName}>
-                正解: {correctMidis.map((midi) => formatMelodyMidi(midi, notation)).join('・')}
-              </p>
-            </>
-          )}
-        </div>
+        <AnswerResult
+          result={
+            judgement === null
+              ? null
+              : {
+                  isCorrect: judgement.isCorrect,
+                  correctText: correctMidis
+                    .map((midi) => formatMelodyMidi(midi, notation))
+                    .join('・'),
+                }
+          }
+        />
       </section>
 
       <section className={styles.answers}>

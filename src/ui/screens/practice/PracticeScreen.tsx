@@ -1,6 +1,8 @@
 import { useReducer } from 'react'
 
+import { AnswerResult } from '../../components/AnswerResult.tsx'
 import { PracticeHeader } from '../../components/PracticeHeader.tsx'
+import { ReplayButton } from '../../components/ReplayButton.tsx'
 import { play, usePracticePlayback } from '../../hooks/usePracticePlayback.ts'
 import type { AnsweredResult, PracticeDefinition, PracticeQuestion } from './practiceDefinition.ts'
 import { createPracticeState, practiceReducer } from './practiceReducer.ts'
@@ -91,22 +93,18 @@ export function PracticeScreen<Q extends PracticeQuestion<K>, K extends string>(
       />
 
       <section className={styles.center}>
-        <button type="button" className={styles.replayButton} onClick={() => play(question.notes)}>
-          もう一度聴く
-        </button>
-        <div className={styles.result} role="status">
-          {answer !== null && (
-            <>
-              <p className={answer.isCorrect ? styles.resultCorrect : styles.resultIncorrect}>
-                {answer.isCorrect ? '○ 正解' : '× 不正解'}
-              </p>
-              <p className={styles.correctName}>
-                正解: {definition.optionLabel(question.questionKey)}
-              </p>
-              {answerNote !== null && <p className={styles.correctName}>{answerNote}</p>}
-            </>
-          )}
-        </div>
+        <ReplayButton onReplay={() => play(question.notes)} />
+        <AnswerResult
+          result={
+            answer === null
+              ? null
+              : {
+                  isCorrect: answer.isCorrect,
+                  correctText: definition.optionLabel(question.questionKey),
+                  note: answerNote,
+                }
+          }
+        />
       </section>
 
       <section className={styles.answers}>
