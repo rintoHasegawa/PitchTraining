@@ -227,7 +227,7 @@ export function App() {
 
   function retryPractice(training: Training) {
     // iOS はタップの処理の中でないと音声を開始できないため，読み込みより前に呼ぶ．
-    // 開始できなくても練習画面の「タップして音を有効にする」で開始し直せるので，そのまま進む
+    // 開始できなくても，練習画面で音を鳴らすタップ（「もう一度聴く」等）で開始し直せるので，そのまま進む
     startAudio().catch((error: unknown) => console.error('音声を開始できませんでした', error))
     startPractice(training)
   }

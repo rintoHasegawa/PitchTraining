@@ -8,7 +8,6 @@ import {
   lastPlayedNotes,
   playedNotes,
   resetAudioMock,
-  setAudioRunning,
 } from '../../../test/homePracticeAudioMock.ts'
 import { MelodyPracticeScreen } from './MelodyPracticeScreen.tsx'
 
@@ -342,18 +341,6 @@ describe('MelodyPracticeScreen', () => {
     test('記録を保存できなかったときは上部に知らせる', () => {
       renderMelody({ hasSaveError: true })
       expect(screen.getByRole('alert')).toHaveTextContent('記録を保存できませんでした')
-    })
-
-    test('画面を開いたときに音声が止まっていれば「タップして音を有効にする」を出す', async () => {
-      setAudioRunning(false)
-      const user = userEvent.setup()
-      renderMelody()
-      expect(playedNotes()).toHaveLength(0)
-      await user.click(screen.getByRole('button', { name: 'タップして音を有効にする' }))
-      expect(playedNotes()).toHaveLength(1)
-      expect(
-        screen.queryByRole('button', { name: 'タップして音を有効にする' }),
-      ).not.toBeInTheDocument()
     })
   })
 })

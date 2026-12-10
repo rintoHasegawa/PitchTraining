@@ -735,58 +735,37 @@ export default async function scenario({
   let interrupted = null
 
   await check(
-    '中断: 練習中に hidden → visible の後「もう一度聴く」を押すと「タップして音を有効にする」が出て，音は鳴らない',
+    '中断: 練習中に hidden → visible の後「もう一度聴く」を押すと，案内なしに AudioContext が作り直され問題の音が鳴る',
     async () => {
       // 設定は自動で次へオフ・CDE・単音は基準音なし
       await startTraining('単音')
       const log = await waitLog(1)
       const q = midiOf(log[0])
-      interrupted = { q, before: await ctxInfo(), questionWhen: log[0].when }
+      interrupted = { q, before: await ctxInfo() }
       await simulateHidden()
       await clearAudioLog()
       await btn('もう一度聴く').click()
-      await expect(notice()).toBeVisible()
-      await expect(page.getByText('音を再生できませんでした')).toBeVisible()
-      await page.waitForTimeout(300)
-      expect((await audioLog()).length).toBe(0)
-    },
-  )
-
-  await check(
-    '中断: 「タップして音を有効にする」を押すと AudioContext が作り直され，問題の音が再生ログに記録される',
-    async () => {
-      await clearAudioLog()
-      await notice().click()
-      const log = await waitLog(1)
-      expect(midiOf(log[0])).toBe(interrupted.q)
+      const replay = await waitLog(1)
+      expect(midiOf(replay[0])).toBe(q)
       await expect(notice()).toBeHidden()
       const after = await ctxInfo()
-      note('interrupt-ctx', { before: interrupted.before, after, replayWhen: log[0].when })
+      note('interrupt-ctx', { before: interrupted.before, after })
       expect(after.created).toBe(interrupted.before.created + 1)
       expect(after.states.at(-1)).toBe('running')
       await expect.poll(async () => (await ctxInfo()).states.at(-2)).toBe('closed')
-      // もう一度聴くも，案内なしで鳴る
-      await clearAudioLog()
-      await btn('もう一度聴く').click()
-      const again = await waitLog(1)
-      expect(midiOf(again[0])).toBe(interrupted.q)
-      await expect(notice()).toBeHidden()
     },
   )
 
   await check(
-    '中断: 中断後に回答すると記録・正誤表示はされ，案内が出る．案内を押すと問題の音が鳴る',
+    '中断: 中断後にいきなり回答しても，案内なしに記録・正誤表示され，問題の音がもう一度鳴る',
     async () => {
       await simulateHidden()
       await clearAudioLog()
       await btn(LETTER[interrupted.q % 12]).click()
       await expect(page.getByText('○ 正解')).toBeVisible()
-      await expect(notice()).toBeVisible()
-      await page.waitForTimeout(300)
-      expect((await audioLog()).length).toBe(0)
-      await notice().click()
       const log = await waitLog(1)
       expect(midiOf(log[0])).toBe(interrupted.q)
+      await expect(notice()).toBeHidden()
       await btn('終了').click()
       await expect(page.getByRole('heading', { name: '単音の結果' })).toBeVisible()
       await expect(page.locator('dl')).toContainText('1 問')
@@ -834,7 +813,7 @@ export default async function scenario({
   })
 
   await check(
-    "中断: AudioContext が 'interrupted' になった（statechange）後も，案内 → タップで鳴る",
+    "中断: AudioContext が 'interrupted' になった（statechange）後も，「もう一度聴く」で案内なしに鳴る",
     async () => {
       await startTraining('単音')
       const log = await waitLog(1)
@@ -847,8 +826,6 @@ export default async function scenario({
       })
       await clearAudioLog()
       await btn('もう一度聴く').click()
-      await expect(notice()).toBeVisible()
-      await notice().click()
       const replay = await waitLog(1)
       expect(midiOf(replay[0])).toBe(q)
       await expect(notice()).toBeHidden()

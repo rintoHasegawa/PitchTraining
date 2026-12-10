@@ -8,7 +8,6 @@ import {
   lastPlayedNotes,
   playedNotes,
   resetAudioMock,
-  setAudioRunning,
 } from '../../../test/homePracticeAudioMock.ts'
 import { createNotePractice } from './notePractice.ts'
 import { PracticeScreen } from './PracticeScreen.tsx'
@@ -79,7 +78,7 @@ function wrongNameFor(correctName: string): string {
 
 /** 選択肢のボタンの名前（画面に並んだ順） */
 function optionNames(): string[] {
-  const controls = new Set(['終了', 'もう一度聴く', '次へ', 'タップして音を有効にする'])
+  const controls = new Set(['終了', 'もう一度聴く', '次へ'])
   return screen
     .getAllByRole('button')
     .map((button) => button.textContent ?? '')
@@ -342,20 +341,6 @@ describe('PracticeScreen', () => {
       expect(screen.getByText('正解 1 / 1')).toBeInTheDocument()
     })
 
-    test('音声が止まって「タップして音を有効にする」を出している間は，正解しても自動で進まない', async () => {
-      const user = setupWithFakeTimers()
-      renderPractice({ isAutoAdvance: true })
-      const correctName = playedNoteName(lastPlayedNotes())
-      setAudioRunning(false)
-      await user.click(screen.getByRole('button', { name: correctName }))
-      expect(screen.getByRole('button', { name: 'タップして音を有効にする' })).toBeInTheDocument()
-      act(() => {
-        vi.advanceTimersByTime(10000)
-      })
-      expect(screen.getByRole('status')).toHaveTextContent('○ 正解')
-      expect(screen.getByRole('button', { name: '次へ' })).toBeInTheDocument()
-    })
-
     test('不正解のときは自動で進まない', async () => {
       const user = setupWithFakeTimers()
       renderPractice({ isAutoAdvance: true })
@@ -405,35 +390,6 @@ describe('PracticeScreen', () => {
     test('保存に失敗していなければ保存の失敗を表示しない', () => {
       renderPractice()
       expect(screen.queryByText('記録を保存できませんでした')).not.toBeInTheDocument()
-    })
-
-    test('画面を開いたときに音声が止まっていれば「タップして音を有効にする」を出し，音は鳴らさない', () => {
-      setAudioRunning(false)
-      renderPractice()
-      expect(screen.getByRole('button', { name: 'タップして音を有効にする' })).toBeInTheDocument()
-      expect(playedNotes()).toHaveLength(0)
-    })
-
-    test('「タップして音を有効にする」で音声を開始すると，問題の音が鳴り表示が消える', async () => {
-      setAudioRunning(false)
-      const user = userEvent.setup()
-      renderPractice()
-      await user.click(screen.getByRole('button', { name: 'タップして音を有効にする' }))
-      expect(playedNotes()).toHaveLength(1)
-      expect(
-        screen.queryByRole('button', { name: 'タップして音を有効にする' }),
-      ).not.toBeInTheDocument()
-    })
-
-    test('練習中に音声が止まると，「もう一度聴く」で「タップして音を有効にする」を出す', async () => {
-      const user = userEvent.setup()
-      renderPractice()
-      expect(
-        screen.queryByRole('button', { name: 'タップして音を有効にする' }),
-      ).not.toBeInTheDocument()
-      setAudioRunning(false)
-      await user.click(screen.getByRole('button', { name: 'もう一度聴く' }))
-      expect(screen.getByRole('button', { name: 'タップして音を有効にする' })).toBeInTheDocument()
     })
   })
 })

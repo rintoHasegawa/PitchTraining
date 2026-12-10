@@ -9,6 +9,9 @@ type FakeNode = {
 
 class FakeAudioContext extends EventTarget {
   static created: FakeAudioContext[] = []
+  static startedCount = 0
+  // false にすると resume が終わらない（iOS でタップの外から再開しようとしたときの動き）
+  static canResume = true
   state = 'suspended'
   currentTime = 0
   readonly destination = {}
@@ -20,6 +23,7 @@ class FakeAudioContext extends EventTarget {
   }
 
   resume(): Promise<void> {
+    if (!FakeAudioContext.canResume) return new Promise(() => {})
     this.state = 'running'
     return Promise.resolve()
   }
@@ -52,7 +56,9 @@ class FakeAudioContext extends EventTarget {
       playbackRate: { value: 1 },
       connect: () => {},
       addEventListener: () => {},
-      start: () => {},
+      start: () => {
+        FakeAudioContext.startedCount++
+      },
       stop: () => {},
     }
   }
@@ -69,10 +75,17 @@ async function loadPlayer() {
   return import('./player.ts')
 }
 
+/** 再開を待つ Promise の後続の処理まで進める */
+function flushPromises(): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, 0))
+}
+
 const NOTE = { midi: 60, startSec: 0, durationSec: 1 }
 
 beforeEach(() => {
   FakeAudioContext.created = []
+  FakeAudioContext.startedCount = 0
+  FakeAudioContext.canResume = true
   vi.stubGlobal('AudioContext', FakeAudioContext)
   vi.stubGlobal(
     'fetch',
@@ -87,6 +100,8 @@ beforeEach(() => {
 })
 
 afterEach(() => {
+  vi.useRealTimers()
+  vi.restoreAllMocks()
   vi.unstubAllGlobals()
   Reflect.deleteProperty(navigator, 'audioSession')
 })
@@ -102,7 +117,54 @@ describe('中断からの復帰（画面のロック・アプリの切り替え�
     setVisibility('visible')
 
     expect(player.isAudioRunning()).toBe(false)
-    expect(() => player.playNotes([NOTE])).toThrow('音声が中断されました')
+  })
+
+  test('復帰後に音を鳴らすと，案内を出さずに音声を作り直して鳴らす', async () => {
+    const player = await loadPlayer()
+    await player.loadSamples()
+    await player.startAudio()
+    const [oldContext] = FakeAudioContext.created
+
+    setVisibility('hidden')
+    setVisibility('visible')
+    player.playNotes([NOTE])
+    await flushPromises()
+
+    expect(FakeAudioContext.created).toHaveLength(2)
+    expect(oldContext.isClosed).toBe(true)
+    expect(FakeAudioContext.startedCount).toBe(1)
+    expect(player.isAudioRunning()).toBe(true)
+  })
+
+  test('タップの外で再開できなかったときは，例外を投げずに鳴らさない', async () => {
+    vi.useFakeTimers()
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    const player = await loadPlayer()
+    await player.loadSamples()
+    await player.startAudio()
+    setVisibility('hidden')
+    setVisibility('visible')
+    FakeAudioContext.canResume = false
+
+    expect(() => player.playNotes([NOTE])).not.toThrow()
+    await vi.advanceTimersByTimeAsync(5000)
+
+    expect(FakeAudioContext.startedCount).toBe(0)
+    expect(console.error).toHaveBeenCalledWith('音声を再開できませんでした', expect.any(Error))
+  })
+
+  test('再開を待つ間に止めた音は，再開した後も鳴らさない', async () => {
+    const player = await loadPlayer()
+    await player.loadSamples()
+    await player.startAudio()
+    setVisibility('hidden')
+    setVisibility('visible')
+
+    player.playNotes([NOTE])
+    player.stopAllNotes()
+    await flushPromises()
+
+    expect(FakeAudioContext.startedCount).toBe(0)
   })
 
   test('復帰後にタップで音声を開始すると，音声を作り直して鳴らせるようになる', async () => {
