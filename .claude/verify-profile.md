@@ -59,11 +59,18 @@ verifier はこのファイルだけを頼りに検証する．検証中に「�
 - 出題はランダムである．「正解を選ぶ」操作が必要なときは，`audioLog()` の内容から正解を求めるか，正誤どちらでも成り立つ確認（回答後に正解が表示される等）にする
 - オフラインの確認は，1 度オンラインで開いて `navigator.serviceWorker.ready` を待ってから `context.setOffline(true)` にする
 
+## 再生ログの読み方 (Reading the Audio Log)
+
+- 1 音 = 1 項目（`kind: 'buffer'`）．アプリは最も近い音源（C2〜C6 の C・D#・F#・A．`public/samples/piano/`）の再生速度を変えて鳴らす
+- 鳴らした音の高さ（MIDI ノート番号）= `sample` の音名の番号 + `12 × log2(playbackRate)` + `detune / 100`（`detune` は常に 0）．例: `sample: 'Ds4.mp3'`（63），`playbackRate: 1.0595` → 64（E4）
+- 音源の名前の `s` はシャープを表す（`Ds4` = D#4）．MIDI 番号は C4 = 60
+- `when` は AudioContext の絶対時刻（秒）．同時に鳴らす音は `when` が等しく，順に鳴らす音は鳴らす間隔だけずれる
+- 音声の有効化のために無音の HTML audio 要素を鳴らすことがあるが，再生ログには記録されない
+
 ## 既知のノイズ (Known Noise)
 
 - ヘッドレスブラウザでは実際の音は出ない．音質・音量・消音スイッチ・イヤホンでの聞こえ方は確認できない（人間の確認項目）
 - WebKit（Linux 版）は iPhone の Safari と同一ではない．ホーム画面への追加，画面ロック中の挙動，音の開始制限の厳密な挙動は再現されない（人間の確認項目）
-- 音の再生ログ（`audioLog()`）の項目は，音の再生モジュールの実装に合わせて見直す予定（未定: 音の再生モジュールの実装後に，音名との対応を記入する）
 
 ## 禁止操作 (Prohibited Operations)
 
@@ -100,7 +107,7 @@ export default async function scenario({ page, context, check, audioLog, clearAu
   - `page`・`context`: Playwright の Page・BrowserContext（`context.setOffline(true)` でオフラインにできる）
   - `check(名前, 関数)`: 関数が例外を投げなければ成功．失敗しても次のチェックへ進み，成否どちらでもスクリーンショットを残す
   - `screenshot(名前)`: 任意のタイミングでスクリーンショットを残す
-  - `audioLog()`: 鳴らした音の一覧を返す（`kind`・`when`・`frequency`・`playbackRate`・`detune`・`duration`）
+  - `audioLog()`: 鳴らした音の一覧を返す（`kind`・`when`・`frequency`・`playbackRate`・`detune`・`duration`・`sample`）
   - `clearAudioLog()`: 再生ログを空にする
   - `browserName`: `webkit` または `chromium`
 - アサーションは `playwright/test` の `expect` を使う

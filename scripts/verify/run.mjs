@@ -45,6 +45,29 @@ function isAllowedUrl(url) {
 // 鳴らした音を window.__audioLog に記録する（ヘッドレスでは音を聴けないため）
 function installAudioLog() {
   window.__audioLog = []
+  // 再生した AudioBuffer がどの音源ファイルから作られたかを追う（fetch → arrayBuffer → decodeAudioData）．
+  // 音源の高さはファイル名で分かるため，再生速度（playbackRate・detune）と合わせて鳴らした音の高さを求められる
+  const urlOfData = new WeakMap()
+  const urlOfBuffer = new WeakMap()
+  const originalArrayBuffer = Response.prototype.arrayBuffer
+  Response.prototype.arrayBuffer = async function (...args) {
+    const data = await originalArrayBuffer.apply(this, args)
+    urlOfData.set(data, this.url)
+    return data
+  }
+  if (window.BaseAudioContext) {
+    const originalDecode = BaseAudioContext.prototype.decodeAudioData
+    BaseAudioContext.prototype.decodeAudioData = function (data, ...rest) {
+      const url = urlOfData.get(data)
+      const result = originalDecode.call(this, data, ...rest)
+      if (url && result) result.then((buffer) => urlOfBuffer.set(buffer, url)).catch(() => {}) // 失敗の扱いはアプリ側に任せる
+      return result
+    }
+  }
+  const sampleOf = (buffer) => {
+    const url = buffer ? urlOfBuffer.get(buffer) : undefined
+    return url ? decodeURIComponent(new URL(url).pathname.split('/').pop()) : undefined
+  }
   const record = (kind, node, when) => {
     window.__audioLog.push({
       kind,
@@ -53,6 +76,7 @@ function installAudioLog() {
       playbackRate: node.playbackRate?.value,
       detune: node.detune?.value,
       duration: node.buffer?.duration,
+      sample: sampleOf(node.buffer),
     })
   }
   for (const [kind, ctor] of [

@@ -1,0 +1,23 @@
+.notice {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  border-radius: 12px;
+  background: var(--color-warning-bg);
+  color: var(--color-text);
+}
+
+.message {
+  margin: 0;
+}
+
+.button {
+  min-height: 48px;
+  border: none;
+  border-radius: 12px;
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+  font-size: 1.0625rem;
+  font-weight: 600;
+}

@@ -51,3 +51,4 @@ coverage/
 
 # 動作確認（/verify）の実行結果（スクリーンショット・ログ・ビルド成果物）
 .verify/*/run-*/
+.verify/*/observed-*.json

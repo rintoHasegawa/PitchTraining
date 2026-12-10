@@ -11,9 +11,12 @@ paths: ["src/**", "public/**", "scripts/**"]
 ```text
 PitchTraining/
 ├── public/
-│   ├── favicon.svg
+│   ├── favicon.svg             # アイコンの元絵（PNG は scripts/generateIcons.mjs で作る）
+│   ├── apple-touch-icon.png    # iPhone のホーム画面用（180×180）
+│   ├── pwa-192x192.png・pwa-512x512.png
 │   └── samples/piano/          # ピアノ音源（MP3）と出典・ライセンス表記（LICENSE.txt）
 ├── scripts/
+│   ├── generateIcons.mjs       # favicon.svg からアイコンの PNG を作る（図柄を変えたときだけ実行）
 │   └── verify/run.mjs          # 動作確認ランナー（.claude/verify-profile.md）
 ├── src/
 │   ├── main.tsx                # 起動処理（React の描画と Service Worker の登録）

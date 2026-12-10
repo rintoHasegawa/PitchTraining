@@ -2,10 +2,19 @@
 <html lang="ja">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <!-- CSS の読み込み前から背景を端末のライト・ダークに合わせ，起動時に白く光らないようにする -->
+    <meta name="color-scheme" content="light dark" />
+    <!-- アドレスバー・ステータスバーの色を画面の背景（src/index.css の --color-bg）と揃える -->
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#ffffff" />
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#000000" />
+    <!-- ホーム画面に追加したとき，Safari の枠を出さずに単独のアプリとして開く -->
+    <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <meta name="apple-mobile-web-app-title" content="PitchTraining" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <title>PitchTraining</title>
   </head>
   <body>

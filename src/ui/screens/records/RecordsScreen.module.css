@@ -1,0 +1,157 @@
+.screen {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-height: 100dvh;
+  box-sizing: border-box;
+  padding: calc(env(safe-area-inset-top) + 8px) 16px calc(env(safe-area-inset-bottom) + 24px);
+}
+
+.tabs {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 4px;
+  padding: 4px;
+  border-radius: 12px;
+  background: var(--color-surface);
+}
+
+.tab {
+  min-height: 44px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--color-text);
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+
+.tab[aria-selected='true'] {
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+}
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.message {
+  margin: 0;
+  color: var(--color-muted);
+}
+
+.heading {
+  margin: 0 0 8px;
+  font-size: 1rem;
+}
+
+.note {
+  margin: 0 0 8px;
+  font-size: 0.875rem;
+  color: var(--color-muted);
+}
+
+.accuracyCards {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.accuracyCard {
+  padding: 12px;
+  border-radius: 12px;
+  background: var(--color-surface);
+  text-align: center;
+}
+
+.accuracyLabel {
+  margin: 0;
+  font-size: 0.875rem;
+  font-weight: 400;
+  color: var(--color-muted);
+}
+
+.accuracyRate {
+  margin: 4px 0 0;
+  font-size: 1.5rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.accuracyCount {
+  margin: 0;
+  font-size: 0.875rem;
+  color: var(--color-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.trend {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.trendRow {
+  display: grid;
+  grid-template-columns: 3.5em 1fr 7.5em;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.trendDate {
+  color: var(--color-muted);
+  text-align: right;
+}
+
+.trendBar {
+  display: block;
+  height: 12px;
+  border-radius: 6px;
+  background: var(--color-surface);
+  overflow: hidden;
+}
+
+.trendBarFill {
+  display: block;
+  height: 100%;
+  background: var(--color-primary);
+}
+
+.trendCount {
+  color: var(--color-muted);
+}
+
+.keyList {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.keyRow {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: var(--color-surface);
+}
+
+.confused {
+  color: var(--color-muted);
+}
+
+.keyCount {
+  flex: none;
+  color: var(--color-muted);
+  font-variant-numeric: tabular-nums;
+}
