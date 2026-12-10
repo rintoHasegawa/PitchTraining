@@ -35,8 +35,6 @@ cd PitchTraining
 
 ## Dev Container の起動 (Dev Container)
 
-※ 未検証（立ち上げ時点で Docker が WSL2 から使えず，コンテナの起動を確認できていない）
-
 1. WSL2 のターミナルでリポジトリを VS Code で開く
 
    ```bash
@@ -44,7 +42,10 @@ cd PitchTraining
    ```
 
 2. コマンドパレットから「Dev Containers: Reopen in Container」を実行する
-3. 初回はイメージの取得と `npm ci`（依存パッケージのインストール）が自動で走る
+3. 初回はイメージの取得と `npm ci`（依存パッケージのインストール），Playwright のブラウザと OS ライブラリの導入が自動で走る
+
+※ 立ち上げ時にこの手順で起動し，コンテナ内で `npm run check` と `npm run verify -- .verify/smoke/scenario.mjs`（WebKit・Chromium の 6 件）が通ることを確認した（Node.js 24.22.3，npm 11.19.1，Playwright 1.65.2）．詰まった点は無かった．
+※ 初回起動時に `.devcontainer/devcontainer-lock.json`（features の版の固定）が自動生成される．コミットに含める．
 
 コンテナには以下が入る（定義は `.devcontainer/devcontainer.json`）．
 
