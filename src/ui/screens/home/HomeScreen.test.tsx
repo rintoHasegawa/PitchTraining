@@ -16,6 +16,10 @@ vi.mock('../../../audio/player.ts', () => import('../../../test/homePracticeAudi
 
 const DAY_MS = 24 * 60 * 60 * 1000
 
+// 現在時刻を固定する（実時間のままだと，0 時をまたいで実行したときに「今日」の件数が変わり得る）
+// 2026 年 12 月 10 日 8:30（端末の現地時刻．どのタイムゾーンで実行しても同じ意味になる）
+const NOW = new Date(2026, 11, 10, 8, 30).getTime()
+
 type RenderOptions = {
   readonly sampleStatus?: SampleLoadStatus
   readonly availableTrainings?: readonly Training[]
@@ -44,7 +48,7 @@ function renderHome({
 
 function answer(overrides: Partial<AnswerRecord>): AnswerRecord {
   return {
-    answeredAt: Date.now(),
+    answeredAt: NOW,
     sessionId: 'session-1',
     training: 'interval',
     questionKey: 'P5',
@@ -65,10 +69,13 @@ function cardOf(name: string): HTMLElement {
 beforeEach(async () => {
   await resetDatabaseForTest()
   resetAudioMock()
+  vi.useFakeTimers({ toFake: ['Date'] })
+  vi.setSystemTime(NOW)
   vi.spyOn(console, 'error').mockImplementation(() => {})
 })
 
 afterEach(() => {
+  vi.useRealTimers()
   vi.restoreAllMocks()
 })
 
@@ -89,14 +96,22 @@ describe('HomeScreen', () => {
   })
 
   test('今日の回答数は今日の回答だけを数える', async () => {
-    const now = Date.now()
-    await addAnswer(answer({ answeredAt: now }))
-    await addAnswer(answer({ answeredAt: now, training: 'note', questionKey: 'C', answerKey: 'D' }))
+    await addAnswer(answer({ answeredAt: NOW }))
+    await addAnswer(answer({ answeredAt: NOW, training: 'note', questionKey: 'C', answerKey: 'D' }))
     // 2 日前の回答は今日に含めない
-    await addAnswer(answer({ answeredAt: now - 2 * DAY_MS }))
+    await addAnswer(answer({ answeredAt: NOW - 2 * DAY_MS }))
     renderHome()
     await waitFor(() =>
       expect(screen.getByText(/今日の回答数/)).toHaveTextContent('今日の回答数 2 問'),
+    )
+  })
+
+  test('今日の回答数は 0 時ちょうどの回答を数え，前日 23:59 の回答を数えない', async () => {
+    await addAnswer(answer({ answeredAt: new Date(2026, 11, 10, 0, 0).getTime() }))
+    await addAnswer(answer({ answeredAt: new Date(2026, 11, 9, 23, 59).getTime() }))
+    renderHome()
+    await waitFor(() =>
+      expect(screen.getByText(/今日の回答数/)).toHaveTextContent('今日の回答数 1 問'),
     )
   })
 
@@ -119,10 +134,9 @@ describe('HomeScreen', () => {
   })
 
   test('直近 7 日間の正答率を練習ごとに表示する', async () => {
-    const now = Date.now()
-    await addAnswer(answer({ answeredAt: now, correct: true }))
-    await addAnswer(answer({ answeredAt: now - 3 * DAY_MS, correct: false }))
-    await addAnswer(answer({ answeredAt: now, training: 'note', correct: true }))
+    await addAnswer(answer({ answeredAt: NOW, correct: true }))
+    await addAnswer(answer({ answeredAt: NOW - 3 * DAY_MS, correct: false }))
+    await addAnswer(answer({ answeredAt: NOW, training: 'note', correct: true }))
     renderHome()
     expect(await within(cardOf('音程')).findByText('直近 7 日 50%')).toBeInTheDocument()
     expect(within(cardOf('単音')).getByText('直近 7 日 100%')).toBeInTheDocument()
@@ -130,7 +144,7 @@ describe('HomeScreen', () => {
 
   test('直近 7 日間に回答が無い練習は正答率を「—」で表示する', async () => {
     // 8 日以上前の回答は直近 7 日に含めない
-    await addAnswer(answer({ answeredAt: Date.now() - 8 * DAY_MS, training: 'chord' }))
+    await addAnswer(answer({ answeredAt: NOW - 8 * DAY_MS, training: 'chord' }))
     renderHome()
     await screen.findByText('0 問')
     expect(within(cardOf('和音')).getByText('直近 7 日 —')).toBeInTheDocument()
