@@ -10,23 +10,13 @@ import {
   playedNotes,
   resetAudioMock,
 } from '../../../test/homePracticeAudioMock.ts'
+import { playedNoteName, wrongNameFor } from '../../../test/solfegeName.ts'
 import { createChordPractice } from './chordPractice.ts'
 import { createNotePractice } from './notePractice.ts'
 import { PracticeScreen } from './PracticeScreen.tsx'
 
 // jsdom には Web Audio API が無いため，音層だけを差し替える（鳴らした音を記録する）
 vi.mock('../../../audio/player.ts', () => import('../../../test/homePracticeAudioMock.ts'))
-
-const SOLFEGE_BY_SEMITONE: Readonly<Record<number, string>> = {
-  0: 'ド',
-  2: 'レ',
-  4: 'ミ',
-  5: 'ファ',
-  7: 'ソ',
-  9: 'ラ',
-  11: 'シ',
-}
-const WHITE_KEY_NAMES = ['ド', 'レ', 'ミ', 'ファ', 'ソ', 'ラ', 'シ']
 
 // 基準音なしにして，鳴った音が問題の音だけになるようにする
 const WHITE_KEY_SETTINGS: NoteSettings = {
@@ -61,21 +51,6 @@ function renderPractice({
     />,
   )
   return { onAnswered, onExit }
-}
-
-/** 問題として鳴った音（最後に鳴った音）の音名 */
-function playedNoteName(notes: readonly { readonly midi: number }[] | undefined): string {
-  const midi = notes?.at(-1)?.midi
-  if (midi === undefined) throw new Error('音が鳴っていません')
-  const name = SOLFEGE_BY_SEMITONE[midi % 12]
-  if (name === undefined) throw new Error(`白鍵以外の音です: ${midi}`)
-  return name
-}
-
-function wrongNameFor(correctName: string): string {
-  const wrong = WHITE_KEY_NAMES.find((name) => name !== correctName)
-  if (wrong === undefined) throw new Error('誤答の候補がありません')
-  return wrong
 }
 
 type User = ReturnType<typeof userEvent.setup>
